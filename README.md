@@ -33,3 +33,37 @@ Vous devez avoir :
 ## Diagramme UML
 
 [![](https://img.plantuml.biz/plantuml/svg/RL3B2i8m4BplL-IeXrpq9Y85Yo9uyE2zX7HR0saMDbjHyEDD7vHItLEOcTsPIHR5iBIDXqiGvCfOLFkFrcgRBv5D3d2arZwmUA8LOeVU9ovHPwG69G40qtDOkf4BiWIlhWxug_JlcX8-cWpeQCWcfYp_c5cKpZoAen2COon6iTO7DJK1kBC9iI9kJAVisK48yxxf_icthobB9_jp703wWcgdQfJ24d6vMaC_6OOo_UiN)](https://editor.plantuml.com/uml/RL3B2i8m4BplL-IeXrpq9Y85Yo9uyE2zX7HR0saMDbjHyEDD7vHItLEOcTsPIHR5iBIDXqiGvCfOLFkFrcgRBv5D3d2arZwmUA8LOeVU9ovHPwG69G40qtDOkf4BiWIlhWxug_JlcX8-cWpeQCWcfYp_c5cKpZoAen2COon6iTO7DJK1kBC9iI9kJAVisK48yxxf_icthobB9_jp703wWcgdQfJ24d6vMaC_6OOo_UiN)
+
+## Rôles de l'équipe
+
+#### Product Owner
+- Diego
+#### Scrums masters
+**Front**: 
+- Alexis
+
+**Back**:
+- Nolvides
+
+#### Testeurs:
+**MOA & MOE**:
+- Garance
+- Tom
+
+#### DevOps
+- Yasmine
+- Romain
+
+#### Dev
+##### Front
+- Oumaima
+- Safira
+- Emma
+- Daouda
+- Florian
+#### Back
+- Ashraf
+- Souhaib
+- Adnan
+- Malek
+- Nino
