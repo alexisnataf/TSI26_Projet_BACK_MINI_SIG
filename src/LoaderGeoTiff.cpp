@@ -1,6 +1,7 @@
 #include <gdal_priv.h>
 #include <errno.h>
 #include <iostream>
+#include <typeinfo>
 
 
 
@@ -51,13 +52,28 @@ GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
     int nXSize=poBand->GetXSize();
     pafScanline = (float*) CPLMalloc(sizeof(float)*nXSize);
     poBand->RasterIO(GF_Read, //Mode lecture ou écriture
-                    0,0, // Offset en X et en Y pour le début de la lecture
+                    0,40000, // Offset en X et en Y pour le début de la lecture
                     nXSize,1, // Taille en X et en Y pour la lecture
                     pafScanline, // Memory buffer the data is read into or written from 
                     nXSize,1, // Taille du buffer en X et en Y
                     GDT_Float32, // Type de données dans le buffer
                     0,0); // Normalement 0, servent à controler l'accès aux données du buffer
+    
+    //////////////////////Tentative infructueuses de vérifier que les données lues sont correctes////////////////////
     std::cout<<"pafScanline :\n"<<*pafScanline<<"\n";
-
+    int zero =0;
+    int non_zero=0;
+    for (int i=0;i<10;i++){
+        std::cout<<"Le pointeur est "<<(&pafScanline+i)<<"\n";
+        std::cout<<"La valeur à ce pointeur est : "<<*(pafScanline+i)<<"\n";
+    }
+    for (int i=0;i<nXSize;i++){
+        //std::cout<<"pafScanline :\n"<<*(pafScanline+i)<<"\n";
+        if(*(pafScanline+i)){zero+=1;}
+        else{non_zero+=1;}
+    }
+    std::cout<<"Il y a "<<zero<<" zeros et "<<non_zero<<" non zeros dans pafScanline\n";
+    std::cout << typeid(pafScanline).name() << "\n";
+    
     return poDataset;
 }
