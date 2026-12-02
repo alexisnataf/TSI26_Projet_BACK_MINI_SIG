@@ -57,7 +57,7 @@ GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
                     nXSize,1, // Taille du buffer en X et en Y
                     GDT_Float32, // Type de données dans le buffer
                     0,0); // Normalement 0, servent à controler l'accès aux données du buffer
-    std::cout<<"pafScanline"<<*pafScanline;
+    std::cout<<"pafScanline :\n"<<*pafScanline<<"\n";
 
     return poDataset;
 }
