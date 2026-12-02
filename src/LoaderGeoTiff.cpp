@@ -1,5 +1,6 @@
 #include <gdal_priv.h>
 #include <errno.h>
+#include <iostream>
 
 
 
@@ -49,8 +50,14 @@ GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
     float *pafScanline;
     int nXSize=poBand->GetXSize();
     pafScanline = (float*) CPLMalloc(sizeof(float)*nXSize);
-    poBand->RasterIO(GF_Read,0,0,nXSize,1,pafScanline,nXSize,1,GDT_Float32,0,0);
-
+    poBand->RasterIO(GF_Read, //Mode lecture ou écriture
+                    0,0, // Offset en X et en Y pour le début de la lecture
+                    nXSize,1, // Taille en X et en Y pour la lecture
+                    pafScanline, // Memory buffer the data is read into or written from 
+                    nXSize,1, // Taille du buffer en X et en Y
+                    GDT_Float32, // Type de données dans le buffer
+                    0,0); // Normalement 0, servent à controler l'accès aux données du buffer
+    std::cout<<"pafScanline"<<*pafScanline;
 
     return poDataset;
 }
