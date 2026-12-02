@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <iostream>
 #include <typeinfo>
+#include <cpl_string.h>
 
 
 
@@ -74,6 +75,20 @@ GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
     }
     std::cout<<"Il y a "<<zero<<" zeros et "<<non_zero<<" non zeros dans pafScanline\n";
     std::cout << typeid(pafScanline).name() << "\n";
+
+    //////////////////////Tentative d'écrire un nouveau fichier avec les données lues/////////////////////////////
+    ////Vérifie les méthodes de création gérées par le driver de geotiff
+    const char *pszFormat = "GTiff";
+    GDALDriver *poDriver;
+    char **papszMetaData;
+    poDriver = GetGDALDriverManager()->GetDriverByName(pszFormat);
+    if (poDriver == NULL)
+        exit(1);
+    papszMetaData = poDriver->GetMetadata();
+    if (CSLFetchBoolean(papszMetaData,GDAL_DCAP_CREATE,FALSE))
+        printf("Driver %s supports Create() method.\n",pszFormat);
+    if (CSLFetchBoolean(papszMetaData,GDAL_DCAP_CREATECOPY,FALSE))
+        printf("Driver %s supports CreateCopy() method.\n",pszFormat);
     
     return poDataset;
 }
