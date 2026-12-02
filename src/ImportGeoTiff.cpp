@@ -1,13 +1,11 @@
 #include <gdal_priv.h>
 #include <errno.h>
-#include <iostream>
 
 
 GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
 {
     /////////////////Lecture du fichier GeoTiff/////////////////////
     
-
     const char* pszFilename = file.c_str();
     GDALDatasetUniquePtr poDataset;
     GDALAllRegister();
