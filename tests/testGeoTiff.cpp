@@ -1,4 +1,4 @@
-#include "ImportGeoTiff.cpp"
+#include "LoaderGeoTiff.cpp"
 
 #include <errno.h>
 #include <iostream>
