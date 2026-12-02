@@ -4,6 +4,7 @@
 #include <gdal_priv.h>
 #include <ogrsf_frmts.h>
 #include <mapbox/earcut.hpp>
+#include <iostream>
 
 #include <array>
 #include <stdexcept>
@@ -33,11 +34,18 @@ ShapeData ShapefileLoader::load(const std::string& path) {
     data_.halfWidth = static_cast<float>((extent.MaxX - extent.MinX) / 2.0);
     data_.halfHeight = static_cast<float>((extent.MaxY - extent.MinY) / 2.0);
 
+
     // Système de coordonnées
     if (const OGRSpatialReference* srs = layer->GetSpatialRef()) {
         char* wkt = nullptr;
         if (srs->exportToWkt(&wkt) == OGRERR_NONE) data_.crsWkt = wkt;
         CPLFree(wkt);
+
+
+        const char* name = srs->GetName();
+        const char* code = srs->GetAuthorityCode(nullptr);
+        std::cout << name <<" ie "<< code << "\n";
+
     }
 
     // Noms des colonnes
