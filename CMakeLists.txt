@@ -6,8 +6,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(GDAL REQUIRED)
 
-file(GLOB_RECURSE BACK_SRC CONFIGURE_DEPENDS src/*.cpp)
-add_library(geoback ${BACK_SRC})
+file(GLOB_RECURSE BACK_SRC CONFIGURE_DEPENDS src/*.cpp include/*.h include/*.hpp)
+add_library(geoback ${BACK_SRC}
+    include/geoback/transfo.cpp
+    include/geoback/loader_shapefile.h
+    src/loader_shapefile.cpp
+    src/export_shapefile.cpp
+    src/export_shapefile.h
+)
 target_include_directories(geoback PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(geoback PUBLIC GDAL::GDAL)
 
