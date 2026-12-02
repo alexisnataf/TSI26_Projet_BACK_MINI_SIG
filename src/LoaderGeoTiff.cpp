@@ -7,7 +7,7 @@ GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
 {
     // Lit le fichierGeoTiff à l'adresse fournie et renvoie un pointeur vers un GDALDataset contenant le fichier ouvert
 
-    /////////////////Lecture du fichier GeoTiff/////////////////////
+    /////////////////Opening the file/////////////////////
 
 
     const char* pszFilename = file.c_str();
@@ -19,7 +19,9 @@ GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
     {
         //handle error
     }
-    //GDALRasterBand RasterBand = poDataset->GetRasterBand(1);
+    
+
+    //////////////////Fetching a Raster Band////////////////////////////
     GDALRasterBand *poBand;
     int nBlockXSize, nBlockYSize;
     int bGotMin, bGotMax;
@@ -41,5 +43,14 @@ GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
     if (poBand->GetColorTable()!= NULL)
         printf("Band has a color table with %d entries.\n",
                poBand->GetColorTable()->GetColorEntryCount());
+
+    /////////////////Reading Raster Data////////////////////////////////
+
+    float *pafScanline;
+    int nXSize=poBand->GetXSize();
+    pafScanline = (float*) CPLMalloc(sizeof(float)*nXSize);
+    poBand->RasterIO(GF_Read,0,0,nXSize,1,pafScanline,nXSize,1,GDT_Float32,0,0);
+
+
     return poDataset;
 }
