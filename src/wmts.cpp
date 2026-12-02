@@ -157,24 +157,42 @@ Image WmtsClient::readRegion(const BBox& bbox, int outW, int outH) {
 
     const int bands = ds->GetRasterCount();
     img.width = outW; img.height = outH; img.bands = bands;
-    img.pixels.assign(static_cast<size_t>(outW) * outH * bands, 0);
+    img.pixels.assign(static_cast<size_t>(outW) * outH * bands, 0);   // 0 = transparent (RGBA) / noir (RGB)
+
+    // La zone demandée peut dépasser l'emprise du raster (vue plus large que la couche) :
+    // on la rogne, et la partie hors couche reste à 0 dans l'image de sortie.
+    const double W = ds->GetRasterXSize(), H = ds->GetRasterYSize();
+    const double cx0 = std::max(x0, 0.0), cx1 = std::min(x1, W);
+    const double cy0 = std::max(y0, 0.0), cy1 = std::min(y1, H);
+    if (cx1 <= cx0 || cy1 <= cy0) return img;                          // entièrement hors couche
+
+    // position de la partie rognée dans l'image de sortie
+    const double sx = outW / (x1 - x0), sy = outH / (y1 - y0);
+    const int ox0 = std::clamp(static_cast<int>(std::lround((cx0 - x0) * sx)), 0, outW);
+    const int ox1 = std::clamp(static_cast<int>(std::lround((cx1 - x0) * sx)), 0, outW);
+    const int oy0 = std::clamp(static_cast<int>(std::lround((cy0 - y0) * sy)), 0, outH);
+    const int oy1 = std::clamp(static_cast<int>(std::lround((cy1 - y0) * sy)), 0, outH);
+    const int ow = ox1 - ox0, oh = oy1 - oy0;
+    if (ow <= 0 || oh <= 0) return img;
 
     GDALRasterIOExtraArg extra;
     INIT_RASTERIO_EXTRA_ARG(extra);
     extra.eResampleAlg = GRIORA_Bilinear;
     extra.bFloatingPointWindowValidity = TRUE;
-    extra.dfXOff = x0;  extra.dfYOff = y0;
-    extra.dfXSize = x1 - x0;  extra.dfYSize = y1 - y0;
+    extra.dfXOff = cx0;  extra.dfYOff = cy0;
+    extra.dfXSize = cx1 - cx0;  extra.dfYSize = cy1 - cy0;
 
     // GDAL demande des entiers + `extra` pour la précision sub-pixel.
-    const int xOff = static_cast<int>(std::floor(x0));
-    const int yOff = static_cast<int>(std::floor(y0));
-    const int xSz  = std::max(1, static_cast<int>(std::ceil(x1 - x0)));
-    const int ySz  = std::max(1, static_cast<int>(std::ceil(y1 - y0)));
+    const int xOff = static_cast<int>(std::floor(cx0));
+    const int yOff = static_cast<int>(std::floor(cy0));
+    const int xSz  = std::max(1, std::min(static_cast<int>(W) - xOff, static_cast<int>(std::ceil(cx1)) - xOff));
+    const int ySz  = std::max(1, std::min(static_cast<int>(H) - yOff, static_cast<int>(std::ceil(cy1)) - yOff));
+
+    std::uint8_t* dst = img.pixels.data() + (static_cast<size_t>(oy0) * outW + ox0) * bands;
 
     CPLErrorReset();
     const CPLErr err = ds->RasterIO(GF_Read, xOff, yOff, xSz, ySz,
-                                    img.pixels.data(), outW, outH, GDT_Byte, bands, nullptr,
+                                    dst, ow, oh, GDT_Byte, bands, nullptr,
                                     /*pixelSpace*/ bands,
                                     /*lineSpace*/  static_cast<GSpacing>(bands) * outW,
                                     /*bandSpace*/  1, &extra);
