@@ -4,8 +4,11 @@
 
 GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
 {
+    // Lit le fichierGeoTiff à l'adresse fournie et renvoie un pointeur vers le fichier ouvert
+
     /////////////////Lecture du fichier GeoTiff/////////////////////
-    
+
+
     const char* pszFilename = file.c_str();
     GDALDatasetUniquePtr poDataset;
     GDALAllRegister();
