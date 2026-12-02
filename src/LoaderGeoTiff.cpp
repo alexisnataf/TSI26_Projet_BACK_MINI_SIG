@@ -4,7 +4,7 @@
 
 GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
 {
-    // Lit le fichierGeoTiff à l'adresse fournie et renvoie un pointeur vers le fichier ouvert
+    // Lit le fichierGeoTiff à l'adresse fournie et renvoie un pointeur vers un GDALDataset contenant le fichier ouvert
 
     /////////////////Lecture du fichier GeoTiff/////////////////////
 
