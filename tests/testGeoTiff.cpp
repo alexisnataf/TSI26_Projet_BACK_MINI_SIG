@@ -8,7 +8,7 @@ int main()
 {
     std::cout<<"Test d'ouverture de GeoTiff \n";
     GDALDatasetUniquePtr poDataset;
-    poDataset = LoaderGeoTiff("/home/formation/Documents/projet_decembre/TSI26_Projet_BACK_MINI_SIG/tests/geoTiff/La_Reunion.tif");
+    poDataset = LoaderGeoTiff("/home/formation/Documents/projet_decembre/TSI26_Projet_BACK_MINI_SIG/tests/geoTiff/flood.tif");
     std::cout<<"Le système de projection est : "<<poDataset->GetProjectionRef()<<"\n";
     return 0;
 }

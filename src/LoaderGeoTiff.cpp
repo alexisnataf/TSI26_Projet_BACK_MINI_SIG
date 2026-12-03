@@ -52,11 +52,11 @@ GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
 
     float *pafScanline;
     int nXSize=poBand->GetXSize();
-    int x=1024;
-    int y=1024;
+    int x=127;
+    int y=193;
     pafScanline = (float*) CPLMalloc(sizeof(float)*x*y);
     poBand->RasterIO(GF_Read, //Mode lecture ou écriture
-                    40000,40000, // Offset en X et en Y pour le début de la lecture
+                    0,0, // Offset en X et en Y pour le début de la lecture
                     x,y, // Taille en X et en Y pour la lecture
                     pafScanline, // Memory buffer the data is read into or written from 
                     x,y, // Taille du buffer en X et en Y
@@ -67,11 +67,11 @@ GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
     // std::cout<<"pafScanline :\n"<<*pafScanline<<"\n";
     // int zero =0;
     // int non_zero=0;
-    // for (int i=0;i<10;i++){
-    //     std::cout<<"Le pointeur est "<<(&pafScanline+i)<<"\n";
-    //     std::cout<<"La valeur à ce pointeur est : "<<*(pafScanline+i)<<"\n";
-    // }
-    // for (int i=0;i<nXSize;i++){
+    // // for (int i=0;i<10;i++){
+    // //     std::cout<<"Le pointeur est "<<(&pafScanline+i)<<"\n";
+    // //     std::cout<<"La valeur à ce pointeur est : "<<*(pafScanline+i)<<"\n";
+    // // }
+    // for (int i=0;i<x*y;i++){
     //     std::cout<<"pafScanline :\n"<<*(pafScanline+i)<<"\n";
     //     if(*(pafScanline+i)){zero+=1;}
     //     else{non_zero+=1;}
