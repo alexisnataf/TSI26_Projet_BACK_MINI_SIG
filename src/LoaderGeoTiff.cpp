@@ -30,7 +30,7 @@ GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
     int nBlockXSize, nBlockYSize;
     int bGotMin, bGotMax;
     double adfMinMax[2];
-    poBand = poDataset->GetRasterBand(1);
+    poBand = poDataset->GetRasterBand(2);
     poBand->GetBlockSize(&nBlockXSize,&nBlockYSize);
     printf("Block=%dx%d Type=%s, ColorInterp=%s\n",
            nBlockXSize,nBlockYSize,
@@ -96,8 +96,8 @@ GDALDatasetUniquePtr LoaderGeoTiff(const std::string file)
     ///////Crée un nouveau fichier geotiff
     GDALDataset *poDstDS;
     char **papszOptions = NULL;
-    std::string outputfile = "/home/formation/Documents/projet_decembre/TSI26_Projet_BACK_MINI_SIG/tests/geoTiff/test2.tif";
-    poDstDS = poDriver->Create(outputfile.c_str(),x,y,1,GDT_Int8,papszOptions);
+    std::string outputfile = "/home/formation/Documents/projet_decembre/TSI26_Projet_BACK_MINI_SIG/tests/geoTiff/test3.tif";
+    poDstDS = poDriver->Create(outputfile.c_str(),x,y,1,GDT_Float32,papszOptions);
     double adfGeoTransform[6]={444720,30,0,3751320,0,-30};
     OGRSpatialReference oSRS;
     char *pszSRS_WKT = NULL;
