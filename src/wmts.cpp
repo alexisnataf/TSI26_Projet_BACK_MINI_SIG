@@ -59,7 +59,7 @@ std::vector<LayerInfo> WmtsClient::listLayers(const std::string& url, std::strin
         return out;
     }
 
-    char** subs = ds->GetMetadata("SUBDATASETS");
+    CSLConstList subs = ds->GetMetadata("SUBDATASETS");
     for (int i = 1;; ++i) {
         const std::string key = "SUBDATASET_" + std::to_string(i);
         const char* name = CSLFetchNameValue(subs, (key + "_NAME").c_str());
