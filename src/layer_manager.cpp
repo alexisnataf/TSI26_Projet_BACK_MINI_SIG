@@ -43,11 +43,6 @@ LayerId LayerManager::importLayer(const std::string& path) {
 }
 
 LayerId LayerManager::importLayer(const SourceDescriptor& source) {
-    if (source.type != SourceType::File) {
-        throw SourceError("Type de source pas encore pris en charge (prévu en Phase 3) : " +
-                          source.location);
-    }
-
     // Tout est lu AVANT de toucher au registre : un échec ne laisse aucune trace.
     LayerEntry entry;
     entry.vector = VectorLoader().load(source.location, source.layerName);
@@ -79,11 +74,7 @@ LayerInfo LayerManager::getLayerInfo(LayerId id) const {
 }
 
 const VectorData& LayerManager::getVectorData(LayerId id) const {
-    const LayerEntry& entry = impl_->registry.get(id);
-    if (entry.info.kind != LayerKind::Vector) {
-        throw WrongLayerKind("La couche " + std::to_string(id) + " n'est pas vectorielle");
-    }
-    return entry.vector;
+    return impl_->registry.get(id).vector;
 }
 
 }  // namespace geoback

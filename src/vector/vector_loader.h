@@ -22,7 +22,7 @@ public:
     // SourceError si le fichier est introuvable, illisible ou vide.
     VectorData load(const std::string& path, const std::string& layerName = "");
 
-    // Lit une couche déjà ouverte (servira en Phase 2 pour les tables PostGIS).
+    // Lit une couche déjà ouverte (permettra de lire d'autres sources que les fichiers).
     // `sourceName` n'est utilisé que dans les messages d'erreur.
     VectorData load(OGRLayer& layer, const std::string& sourceName);
 

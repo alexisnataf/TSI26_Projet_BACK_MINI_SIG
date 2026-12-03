@@ -25,18 +25,10 @@ private:
     LayerId id_;
 };
 
-// La source ne peut pas être lue : fichier introuvable, illisible, vide,
-// ou type de source pas encore pris en charge.
+// La source ne peut pas être lue : fichier introuvable, illisible ou vide.
 class SourceError : public Error {
 public:
     explicit SourceError(const std::string& message) : Error(message) {}
-};
-
-// Opération demandée sur une couche du mauvais type
-// (par exemple getVectorData sur un raster).
-class WrongLayerKind : public Error {
-public:
-    explicit WrongLayerKind(const std::string& message) : Error(message) {}
 };
 
 }  // namespace geoback

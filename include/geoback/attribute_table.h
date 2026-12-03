@@ -11,8 +11,6 @@ namespace geoback {
 struct AttributeTable {
     std::vector<std::string> fields;             // noms des colonnes
     std::vector<std::vector<std::string>> rows;  // une ligne par objet
-    // Prévu en Phase 2 : une clé par ligne (identifiant dans la base)
-    // pour que setValue vise la bonne ligne en SQL.
 };
 
 }  // namespace geoback

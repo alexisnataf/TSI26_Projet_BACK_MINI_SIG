@@ -8,8 +8,7 @@ namespace geoback {
 
 enum class LayerEventType {
     Added,     // la couche est prête : getVectorData / getLayerInfo fonctionnent
-    Removed,   // la couche est déjà supprimée : libérer les buffers OpenGL associés
-    Modified   // les données ont changé : relire getVectorData (Phase 4)
+    Removed    // la couche est déjà supprimée : libérer les buffers OpenGL associés
 };
 
 struct LayerEvent {

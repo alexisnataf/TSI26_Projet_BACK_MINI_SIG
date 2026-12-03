@@ -13,21 +13,21 @@ renvoie des tableaux prêts pour OpenGL. Le frontend ne voit ni GDAL ni PostGIS.
  LayerManager ──────── événements (Added / Removed / Modified)
       │
       ├── registry/   liste des couches (id -> LayerInfo + VectorData)
-      ├── vector/     lecture + triangulation (earcut), export, intersection
-      ├── raster/     lecture d'une fenêtre                     (Phase 3)
-      ├── sources/    SourceDescriptor -> jeu de données GDAL    (Phase 3)
-      ├── storage/    MemoryStore / PostgisStore                 (Phase 2)
-      └── common/     GDAL, CRS, configuration, réseau
+      ├── vector/     lecture + triangulation (earcut)
+      └── common/     utilitaires GDAL
 ```
+
+Version actuelle : **shapefiles uniquement** (décision d'équipe). Les modules prévus
+ensuite (`storage/` PostGIS, `sources/` flux, `raster/`, traitements) sont suspendus.
 
 ## Arborescence (état actuel)
 
 | Chemin | Rôle | Phase |
 |---|---|---|
 | `include/geoback/types.h` | `LayerId`, `LayerKind` | 1 |
-| `include/geoback/error.h` | `Error`, `LayerNotFound`, `SourceError`, `WrongLayerKind` | 1 |
+| `include/geoback/error.h` | `Error`, `LayerNotFound`, `SourceError` | 1 |
 | `include/geoback/mesh.h`, `attribute_table.h`, `vector_data.h` | données d'une couche vectorielle | 1 |
-| `include/geoback/source_descriptor.h` | quoi ouvrir (type, chemin/URL, couche, options) | 1 (seul `File` est géré) |
+| `include/geoback/source_descriptor.h` | quoi ouvrir (type `File`, chemin, couche) | 1 |
 | `include/geoback/layer_info.h`, `layer_events.h` | métadonnées, événements | 1 |
 | `include/geoback/layer_manager.h` | point d'entrée unique | 1 |
 | `src/layer_manager.cpp` | `LayerManager::Impl` : relie les modules | 1 |
@@ -40,23 +40,22 @@ Code des camarades, pas encore intégré au `LayerManager` (headers publics hér
 
 | Fichier | Auteur | Intégration prévue |
 |---|---|---|
-| `include/geoback/wfs.hpp`, `src/wfs.cpp` | Ashrafsellak9 | `sources/wfs_source` (Phase 3) |
-| `include/geoback/wms.hpp`, `src/wms.cpp` | Ashrafsellak9 | `sources/wms_source` (Phase 3) |
-| `include/geoback/wmts.hpp`, `src/wmts.cpp` | Rihani26 | `sources/wms_source` (Phase 3) |
-| `src/export_shapefile.*` | TOM77130 | remplacé par `vector/vector_exporter` (Phase 4) après accord |
+| `include/geoback/wfs.hpp`, `src/wfs.cpp` | Ashrafsellak9 | suspendue (flux) |
+| `include/geoback/wms.hpp`, `src/wms.cpp` | Ashrafsellak9 | suspendue (flux) |
+| `include/geoback/wmts.hpp`, `src/wmts.cpp` | Rihani26 | suspendue (flux) |
+| `src/export_shapefile.*` | TOM77130 | remplacé par `vector/vector_exporter` après accord (suspendu) |
 | `include/geoback/city_building.hpp`, `src/city_building.cpp` | Adnan | phase à décider |
 | `include/geoback/version.hpp`, `src/version.cpp` | romainbernasconi1 | inchangé |
 
 ## Règles de dépendance
 
 - `layer_manager` peut appeler tous les modules ; aucun module ne dépend de `layer_manager`.
-- `vector` et `raster` passent par `sources`, `storage` et `common`, et ne dépendent pas
-  l'un de l'autre.
+- `vector` ne dépend que de `common` (et plus tard de `sources` / `storage`).
 - Les headers privés peuvent inclure GDAL ; les headers publics jamais.
 
 ## Parcours d'un import (Phase 1)
 
-1. `importLayer(source)` : seul `SourceType::File` est accepté.
+1. `importLayer(source)` reçoit un fichier.
 2. `VectorLoader::load` ouvre le fichier, lit la couche, triangule, remplit la table.
    Toute erreur lance `SourceError` **avant** que le registre ne soit touché.
 3. Le `LayerInfo` est construit, `LayerRegistry::add` attribue l'identifiant.

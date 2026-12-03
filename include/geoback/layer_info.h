@@ -16,7 +16,7 @@ struct LayerInfo {
     SourceDescriptor source;   // d'où vient la couche
     std::string crsWkt;        // système de référence (WKT), vide si inconnu
     double extent[4] = {0.0, 0.0, 0.0, 0.0};  // minX, minY, maxX, maxY
-    std::size_t featureCount = 0;              // nombre d'objets (0 pour un raster)
+    std::size_t featureCount = 0;              // nombre d'objets (lignes de la table)
 };
 
 }  // namespace geoback

@@ -106,9 +106,10 @@ glDrawElements(GL_TRIANGLES, (GLsizei)mesh.indices.size(), GL_UNSIGNED_INT, null
 
 Ne pas activer `GL_CULL_FACE` : le sens des triangles n'est pas garanti.
 
-## Limites actuelles (Phase 1)
+## Limites actuelles
 
-- Pas de reprojection : les coordonnées restent dans le CRS du fichier (Phase 2).
+- Pas de reprojection : les coordonnées restent dans le CRS du fichier. Pour superposer
+  plusieurs couches, elles doivent être dans le même CRS (comparer `crsWkt`).
 - Valeurs de la table en texte uniquement.
 
 ## Tests

@@ -38,7 +38,9 @@ Un parcours complet qui marche vaut mieux qu'une architecture parfaite inachevé
 cmake -S . -B build && cmake --build build -j && ctest --test-dir build --output-on-failure
 ```
 
-## Phases
-0 état des lieux · 1 LayerManager en mémoire + chargeur vectoriel · 2 ManagerConfig + PostGIS ·
-3 sources (WFS, GeoTIFF, WMS/WMTS, getRasterData) · 4 intersect, setValue, exportLayer.
-Voir `docs/ARCHITECTURE.md`.
+## Périmètre actuel (décision d'équipe du 03/12/2026)
+Shapefiles uniquement. Contrat public limité à : `importLayer`, `removeLayer`, `listLayers`,
+`getLayerInfo`, `getVectorData`, `setListener`. Phases 2 (PostGIS), 3 (flux, raster) et
+4 (traitements) suspendues : n'ajouter aucune signature ni valeur d'énumération publique
+non validée par l'équipe (elle serait gelée dans un tag). Ne pas toucher à la branche
+GeoTIFF de Nino. Voir `docs/ARCHITECTURE.md`.

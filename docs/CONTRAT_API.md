@@ -17,7 +17,7 @@ target_link_libraries(app PRIVATE geoback)
 Les tests du backend ne sont pas compilés dans ce cas. GDAL (`libgdal-dev`) doit être
 installé sur la machine, car `geoback` s'y lie.
 
-## Fonctions disponibles (Phase 1)
+## Fonctions disponibles (version 1 : shapefiles)
 
 | Fonction | Rôle | Erreurs |
 |---|---|---|
@@ -28,25 +28,28 @@ installé sur la machine, car `geoback` s'y lie.
 | `removeLayer(id)` | supprime, **puis** émet `Removed` | `LayerNotFound` |
 | `listLayers()` | `std::vector<LayerInfo>` dans l'ordre d'import | |
 | `getLayerInfo(id)` | métadonnées | `LayerNotFound` |
-| `getVectorData(id)` | `const VectorData&`, valable jusqu'à la suppression | `LayerNotFound`, `WrongLayerKind` |
+| `getVectorData(id)` | `const VectorData&`, valable jusqu'à la suppression | `LayerNotFound` |
 
-À venir : constructeur `LayerManager(const ManagerConfig&)` (Phase 2) ;
-`getRasterData` (Phase 3) ; `intersect`, `setValue`, `exportLayer` (Phase 4).
+Rien d'autre n'est promis : les fonctions suivantes (PostGIS, flux, raster,
+traitements) seront ajoutées dans une version ultérieure, une fois validées par l'équipe.
 
 ## Types
 
 | Type | Header | Contenu |
 |---|---|---|
 | `LayerId` | `types.h` | `std::uint32_t`, jamais réutilisé ; `InvalidLayerId = 0` |
-| `LayerKind` | `types.h` | `Vector`, `Raster` |
+| `LayerKind` | `types.h` | `Vector` (seule valeur pour l'instant) |
 | `Mesh` | `mesh.h` | `vertices` (x,y,z float), `indices` (uint32), `featureIds` (un par sommet) |
 | `AttributeTable` | `attribute_table.h` | `fields`, `rows[i][j]` en texte UTF-8, vide = absent |
 | `VectorData` | `vector_data.h` | `points`, `lines`, `polygons`, `table`, `origin[3]`, `halfWidth`, `halfHeight`, `extent[4]`, `crsWkt` |
-| `SourceDescriptor` | `source_descriptor.h` | `type` (`File`/`Wfs`/`Wms`/`Wmts`), `location`, `layerName`, `options` ; `SourceDescriptor::file(path)` |
+| `SourceDescriptor` | `source_descriptor.h` | `type` (`File` seulement), `location`, `layerName`, `options` (réservé, ignoré) ; `SourceDescriptor::file(path)` |
 | `LayerInfo` | `layer_info.h` | `id`, `name`, `kind`, `source`, `crsWkt`, `extent[4]`, `featureCount` |
-| `LayerEvent`, `LayerListener` | `layer_events.h` | `type` (`Added`/`Removed`/`Modified`) + `id` ; `std::function<void(const LayerEvent&)>` |
+| `LayerEvent`, `LayerListener` | `layer_events.h` | `type` (`Added`/`Removed`) + `id` ; `std::function<void(const LayerEvent&)>` |
 
 Coordonnée réelle d'un sommet = sommet + `origin`. Voir `docs/vector.md`.
+
+Les énumérations (`LayerKind`, `SourceType`, `LayerEventType`) recevront de nouvelles
+valeurs dans les versions suivantes : prévoir un cas `default` dans les `switch`.
 
 ## Événements
 
@@ -64,8 +67,7 @@ Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
 | Exception | Quand |
 |---|---|
 | `LayerNotFound` | identifiant inconnu ou supprimé (`id()` le donne) |
-| `SourceError` | fichier introuvable, illisible, vide ; type de source pas encore géré |
-| `WrongLayerKind` | opération vectorielle sur un raster |
+| `SourceError` | fichier introuvable, illisible, sans couche, ou sans objet |
 
 ## Threads
 

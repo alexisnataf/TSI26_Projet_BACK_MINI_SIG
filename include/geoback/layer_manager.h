@@ -50,8 +50,7 @@ public:
     LayerInfo getLayerInfo(LayerId id) const;  // LayerNotFound si inconnu
 
     // Référence valable jusqu'à la suppression de la couche (removeLayer)
-    // ou la destruction du LayerManager. LayerNotFound si inconnu,
-    // WrongLayerKind si la couche n'est pas vectorielle.
+    // ou la destruction du LayerManager. LayerNotFound si inconnu.
     const VectorData& getVectorData(LayerId id) const;
 
 private:

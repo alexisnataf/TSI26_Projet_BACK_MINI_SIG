@@ -73,10 +73,9 @@ int main() {
     CHECK_THROWS(manager.importLayer(dir.file("absent.shp")), SourceError);
     CHECK_THROWS(manager.importLayer(files.empty), SourceError);
     CHECK_THROWS(manager.importLayer(dataPath("README.md")), SourceError);
-    SourceDescriptor wfs;
-    wfs.type = SourceType::Wfs;
-    wfs.location = "https://exemple.invalid/wfs";
-    CHECK_THROWS(manager.importLayer(wfs), SourceError);  // pas encore pris en charge
+    SourceDescriptor missingLayer = SourceDescriptor::file(files.lines);
+    missingLayer.layerName = "couche_absente";
+    CHECK_THROWS(manager.importLayer(missingLayer), SourceError);
     CHECK_THROWS(manager.importLayer(dir.file("absent.shp")), Error);  // attrapable par la base
     CHECK(events.size() == 3);                 // aucun événement
     CHECK(manager.listLayers().size() == 1);   // aucune couche ajoutée

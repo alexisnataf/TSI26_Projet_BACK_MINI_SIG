@@ -12,7 +12,7 @@ namespace geoback {
 // Ce que le backend garde pour une couche.
 struct LayerEntry {
     LayerInfo info;
-    VectorData vector;  // rempli seulement si info.kind == Vector
+    VectorData vector;
 };
 
 // Liste interne des couches (id -> entrée).
