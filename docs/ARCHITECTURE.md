@@ -74,3 +74,5 @@ Code des camarades, pas encore intégré au `LayerManager` (headers publics hér
   une application dont l'interface tourne dans un seul thread.
 - **GDAL privé** : le frontend compile sans les en-têtes GDAL (vérifié par
   `tests/test_public_headers.cpp`, qui ne reçoit que `include/`).
+
+| `src/sources/wfs_source.*` | import WFS : emprise, conversion des courbes, reprojection Lambert-93, puis `VectorLoader` | 2 |

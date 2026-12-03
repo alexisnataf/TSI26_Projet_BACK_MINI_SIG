@@ -1,5 +1,5 @@
 #include "geoback/layer_manager.h"
-
+#include "sources/wfs_source.h"
 #include "registry/layer_registry.h"
 #include "vector/vector_loader.h"
 
@@ -45,7 +45,11 @@ LayerId LayerManager::importLayer(const std::string& path) {
 LayerId LayerManager::importLayer(const SourceDescriptor& source) {
     // Tout est lu AVANT de toucher au registre : un échec ne laisse aucune trace.
     LayerEntry entry;
-    entry.vector = VectorLoader().load(source.location, source.layerName);
+    if (source.type == SourceType::Wfs) {
+        entry.vector = loadWfs(source);
+    } else {
+        entry.vector = VectorLoader().load(source.location, source.layerName);
+    }
 
     entry.info.name = displayName(source);
     entry.info.kind = LayerKind::Vector;
