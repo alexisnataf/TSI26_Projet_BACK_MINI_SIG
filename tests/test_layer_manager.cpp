@@ -1,0 +1,100 @@
+// Test du LayerManager (Phase 1, sans base de données).
+#include "test_utils.h"
+
+#include "geoback/layer_manager.h"
+
+#include <vector>
+
+using namespace geoback;
+using namespace testutils;
+
+int main() {
+    TempDir dir;
+    TestFiles files(dir);
+
+    LayerManager manager;
+    std::vector<LayerEvent> events;
+    bool removedAfterDelete = false;  // l'événement Removed arrive-t-il après la suppression ?
+    manager.setListener([&](const LayerEvent& e) {
+        events.push_back(e);
+        if (e.type == LayerEventType::Removed) {
+            try {
+                manager.getLayerInfo(e.id);
+            } catch (const LayerNotFound&) {
+                removedAfterDelete = true;
+            }
+        }
+        if (e.type == LayerEventType::Added) {
+            CHECK(manager.getVectorData(e.id).table.rows.size() == 2);  // déjà prête
+        }
+    });
+
+    std::cout << "--- Import de deux couches ---\n";
+    const LayerId polygons = manager.importLayer(files.polygons);
+    const LayerId lines = manager.importLayer(SourceDescriptor::file(files.lines));
+    CHECK(polygons == 1 && lines == 2);
+    CHECK(events.size() == 2);
+    CHECK(events[0].type == LayerEventType::Added && events[0].id == polygons);
+    CHECK(events[1].type == LayerEventType::Added && events[1].id == lines);
+
+    const auto layers = manager.listLayers();
+    CHECK(layers.size() == 2 && layers[0].id == polygons && layers[1].id == lines);
+
+    const LayerInfo info = manager.getLayerInfo(polygons);
+    CHECK(info.name == "polygons");
+    CHECK(info.kind == LayerKind::Vector);
+    CHECK(info.featureCount == 2);
+    CHECK(info.source.type == SourceType::File && info.source.location == files.polygons);
+    CHECK(near(info.extent[0], 650000.0) && near(info.extent[2], 650500.0));
+    CHECK(!info.crsWkt.empty());
+
+    const VectorData& polyData = manager.getVectorData(polygons);
+    CHECK(polyData.polygons.indices.size() == 11 * 3);
+    CHECK(manager.getVectorData(lines).lines.indices.size() == 5 * 2);
+
+    std::cout << "--- Suppression ---\n";
+    const VectorData& linesData = manager.getVectorData(lines);
+    manager.removeLayer(polygons);
+    CHECK(events.size() == 3);
+    CHECK(events[2].type == LayerEventType::Removed && events[2].id == polygons);
+    CHECK(removedAfterDelete);
+    CHECK(manager.listLayers().size() == 1);
+    CHECK(linesData.lines.indices.size() == 5 * 2);  // la référence vers l'autre couche reste valide
+
+    std::cout << "--- Identifiant supprimé introuvable ---\n";
+    CHECK_THROWS(manager.getLayerInfo(polygons), LayerNotFound);
+    CHECK_THROWS(manager.getVectorData(polygons), LayerNotFound);
+    CHECK_THROWS(manager.removeLayer(polygons), LayerNotFound);
+    CHECK_THROWS(manager.getLayerInfo(InvalidLayerId), LayerNotFound);
+    CHECK_THROWS(manager.getLayerInfo(999), LayerNotFound);
+    CHECK(events.size() == 3);  // un removeLayer raté n'émet rien
+
+    std::cout << "--- Imports ratés sans trace ---\n";
+    CHECK_THROWS(manager.importLayer(dir.file("absent.shp")), SourceError);
+    CHECK_THROWS(manager.importLayer(files.empty), SourceError);
+    CHECK_THROWS(manager.importLayer(dataPath("README.md")), SourceError);
+    SourceDescriptor wfs;
+    wfs.type = SourceType::Wfs;
+    wfs.location = "https://exemple.invalid/wfs";
+    CHECK_THROWS(manager.importLayer(wfs), SourceError);  // pas encore pris en charge
+    CHECK_THROWS(manager.importLayer(dir.file("absent.shp")), Error);  // attrapable par la base
+    CHECK(events.size() == 3);                 // aucun événement
+    CHECK(manager.listLayers().size() == 1);   // aucune couche ajoutée
+
+    std::cout << "--- Les identifiants ne sont ni consommés ni réutilisés ---\n";
+    const LayerId points = manager.importLayer(files.points);
+    CHECK(points == 3);  // les échecs n'ont pas consommé d'id, et 1 (supprimé) n'est pas réutilisé
+    CHECK(manager.listLayers().size() == 2);
+    CHECK(manager.getLayerInfo(points).name == "points");
+
+    std::cout << "--- Ordre complet des événements ---\n";
+    CHECK(events.size() == 4);
+    CHECK(events[3].type == LayerEventType::Added && events[3].id == points);
+
+    std::cout << "--- Désabonnement ---\n";
+    manager.setListener({});
+    manager.removeLayer(points);
+    CHECK(events.size() == 4);
+
+    return summary();
+}

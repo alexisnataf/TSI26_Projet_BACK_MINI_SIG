@@ -26,7 +26,7 @@ std::string makeTypedPath(const std::string& basePath,
 
 }  // namespace
 
-void ShapefileExporter::exportToFile(const ShapeData& data, const std::string& path) {
+void ShapefileExporter::exportToFile(const VectorData& data, const std::string& path) {
     GDALAllRegister();
 
     const bool hasPoints   = !data.points.indices.empty();
@@ -51,7 +51,7 @@ void ShapefileExporter::exportToFile(const ShapeData& data, const std::string& p
     }
 }
 
-void ShapefileExporter::writeLayer(const ShapeData& data,
+void ShapefileExporter::writeLayer(const VectorData& data,
                                    const std::string& outPath,
                                    OGRwkbGeometryType geomType) {
     GDALDriver* driver = GetGDALDriverManager()->GetDriverByName("ESRI Shapefile");

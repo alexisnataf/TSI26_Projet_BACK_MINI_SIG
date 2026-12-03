@@ -1,0 +1,62 @@
+#pragma once
+
+#include "geoback/error.h"
+#include "geoback/layer_events.h"
+#include "geoback/layer_info.h"
+#include "geoback/source_descriptor.h"
+#include "geoback/types.h"
+#include "geoback/vector_data.h"
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace geoback {
+
+// Point d'entrée unique du backend : le frontend ne passe que par cette classe.
+//
+// Threads : la classe N'EST PAS thread-safe. Tous les appels doivent venir du
+// même thread (en pratique celui de l'interface). Les événements sont émis
+// de façon synchrone dans ce thread, avant le retour de la fonction appelée.
+//
+// Erreurs : toutes les fonctions lancent des exceptions dérivées de
+// geoback::Error (voir error.h), jamais de code de retour.
+class LayerManager {
+public:
+    LayerManager();  // sans base de données : couches gardées en mémoire
+    ~LayerManager();
+
+    // Une seule instance gère les couches : pas de copie, déplacement autorisé.
+    LayerManager(const LayerManager&) = delete;
+    LayerManager& operator=(const LayerManager&) = delete;
+    LayerManager(LayerManager&&) noexcept;
+    LayerManager& operator=(LayerManager&&) noexcept;
+
+    // Un seul abonné : un nouvel appel remplace le précédent ; {} pour se désabonner.
+    // L'abonné ne doit pas lancer d'exception (elle remonterait à l'appelant).
+    void setListener(LayerListener listener);
+
+    // Importe une couche et émet Added. Bloquant (quelques secondes sur un gros fichier).
+    // En cas d'échec : SourceError, et aucune trace (pas de couche, pas
+    // d'événement, l'identifiant n'est pas consommé).
+    LayerId importLayer(const SourceDescriptor& source);
+    LayerId importLayer(const std::string& path);  // raccourci : SourceDescriptor::file(path)
+
+    // Supprime données et caches, PUIS émet Removed. Identifiant inconnu : LayerNotFound.
+    void removeLayer(LayerId id);
+
+    // Couches dans l'ordre d'import.
+    std::vector<LayerInfo> listLayers() const;
+    LayerInfo getLayerInfo(LayerId id) const;  // LayerNotFound si inconnu
+
+    // Référence valable jusqu'à la suppression de la couche (removeLayer)
+    // ou la destruction du LayerManager. LayerNotFound si inconnu,
+    // WrongLayerKind si la couche n'est pas vectorielle.
+    const VectorData& getVectorData(LayerId id) const;
+
+private:
+    class Impl;  // cache GDAL et le registre : le frontend n'en dépend pas
+    std::unique_ptr<Impl> impl_;
+};
+
+}  // namespace geoback

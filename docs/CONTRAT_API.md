@@ -1,0 +1,80 @@
+# Contrat d'API : ce que le frontend peut utiliser
+
+Seul `#include "geoback/layer_manager.h"` est nécessaire : il inclut tous les types.
+Le frontend n'a pas besoin de GDAL.
+
+## Intégration CMake
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(geoback
+    GIT_REPOSITORY https://github.com/alexisnataf/TSI26_Projet_BACK_MINI_SIG.git
+    GIT_TAG        <tag ou commit précis>)
+FetchContent_MakeAvailable(geoback)
+target_link_libraries(app PRIVATE geoback)
+```
+
+Les tests du backend ne sont pas compilés dans ce cas. GDAL (`libgdal-dev`) doit être
+installé sur la machine, car `geoback` s'y lie.
+
+## Fonctions disponibles (Phase 1)
+
+| Fonction | Rôle | Erreurs |
+|---|---|---|
+| `LayerManager()` | gestionnaire sans base de données | |
+| `setListener(listener)` | un seul abonné ; `{}` pour se désabonner | |
+| `importLayer(const SourceDescriptor&)` | importe une couche, émet `Added`, renvoie son id | `SourceError` |
+| `importLayer(const std::string& path)` | raccourci pour un fichier | `SourceError` |
+| `removeLayer(id)` | supprime, **puis** émet `Removed` | `LayerNotFound` |
+| `listLayers()` | `std::vector<LayerInfo>` dans l'ordre d'import | |
+| `getLayerInfo(id)` | métadonnées | `LayerNotFound` |
+| `getVectorData(id)` | `const VectorData&`, valable jusqu'à la suppression | `LayerNotFound`, `WrongLayerKind` |
+
+À venir : constructeur `LayerManager(const ManagerConfig&)` (Phase 2) ;
+`getRasterData` (Phase 3) ; `intersect`, `setValue`, `exportLayer` (Phase 4).
+
+## Types
+
+| Type | Header | Contenu |
+|---|---|---|
+| `LayerId` | `types.h` | `std::uint32_t`, jamais réutilisé ; `InvalidLayerId = 0` |
+| `LayerKind` | `types.h` | `Vector`, `Raster` |
+| `Mesh` | `mesh.h` | `vertices` (x,y,z float), `indices` (uint32), `featureIds` (un par sommet) |
+| `AttributeTable` | `attribute_table.h` | `fields`, `rows[i][j]` en texte UTF-8, vide = absent |
+| `VectorData` | `vector_data.h` | `points`, `lines`, `polygons`, `table`, `origin[3]`, `halfWidth`, `halfHeight`, `extent[4]`, `crsWkt` |
+| `SourceDescriptor` | `source_descriptor.h` | `type` (`File`/`Wfs`/`Wms`/`Wmts`), `location`, `layerName`, `options` ; `SourceDescriptor::file(path)` |
+| `LayerInfo` | `layer_info.h` | `id`, `name`, `kind`, `source`, `crsWkt`, `extent[4]`, `featureCount` |
+| `LayerEvent`, `LayerListener` | `layer_events.h` | `type` (`Added`/`Removed`/`Modified`) + `id` ; `std::function<void(const LayerEvent&)>` |
+
+Coordonnée réelle d'un sommet = sommet + `origin`. Voir `docs/vector.md`.
+
+## Événements
+
+- Émis **dans le thread appelant**, avant le retour de la fonction.
+- `Added` : la couche est complète, `getVectorData(id)` fonctionne déjà.
+- `Removed` : la couche est déjà supprimée ; libérer les buffers OpenGL. `getVectorData(id)`
+  lance `LayerNotFound`.
+- Un appel raté n'émet rien.
+- L'abonné ne doit pas lancer d'exception : elle remonterait à l'appelant.
+
+## Erreurs
+
+Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
+
+| Exception | Quand |
+|---|---|
+| `LayerNotFound` | identifiant inconnu ou supprimé (`id()` le donne) |
+| `SourceError` | fichier introuvable, illisible, vide ; type de source pas encore géré |
+| `WrongLayerKind` | opération vectorielle sur un raster |
+
+## Threads
+
+`LayerManager` n'est **pas** thread-safe : tous les appels depuis un même thread.
+
+## Journal des changements du contrat
+
+| Date | Changement |
+|---|---|
+| 2026-12-03 | **Supprimé** `geoback/loader_shapefile.h` (`ShapefileLoader`, `ShapeData`). Le chargement passe par `LayerManager::importLayer`. `Mesh` → `mesh.h`, `AttributeTable` → `attribute_table.h`, `ShapeData` → `VectorData` (`vector_data.h`, ajoute `extent[4]`). |
+| 2026-12-03 | **Ajouté** `types.h`, `error.h`, `mesh.h`, `attribute_table.h`, `vector_data.h`, `source_descriptor.h`, `layer_info.h`, `layer_events.h`, `layer_manager.h`. |
+| 2026-12-03 | `earcut.hpp` n'est plus exporté (`include/mapbox/` → `third_party/mapbox/`, privé). |
