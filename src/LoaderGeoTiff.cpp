@@ -21,6 +21,7 @@ void LoaderGeoTiff::load(std::string file_path){
 
     layer_count=poDataset->GetRasterCount();
     projection_ref=poDataset->GetProjectionRef();
+    std::cout<<projection_ref<<"\n";
     width = poDataset->GetRasterXSize();
     height = poDataset->GetRasterYSize();
     file=file_path;
@@ -62,19 +63,19 @@ float *LoaderGeoTiff::BufferRasterLayer(int layer_index){
 }
 
 int LoaderGeoTiff::GetWidth(){
-    return this->width;
+    return width;
 }
 
 int LoaderGeoTiff::GetHeight(){
-    return this->height;
+    return height;
 }
 
 int LoaderGeoTiff::GetLayerCount(){
-    return this->layer_count;
+    return layer_count;
 }
 
 const char* LoaderGeoTiff::GetProjectionRef(){
-    return this->projection_ref;
+    return projection_ref;
 }
 
 
