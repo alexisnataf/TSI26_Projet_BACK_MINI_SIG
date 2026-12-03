@@ -89,6 +89,5 @@ Renvoie un buffer des pixels de la bande layer_index (indexation commence à 1)
 Modifier le chemin du fichier dans le fichier tests/test.cpp
 
 ```bash
-cmake -S . -B build && cmake --build build
-./build/test
+cmake -S . -B build && cmake --build build && ./build/test_geotiff
 ```
