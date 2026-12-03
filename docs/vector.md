@@ -106,6 +106,31 @@ glDrawElements(GL_TRIANGLES, (GLsizei)mesh.indices.size(), GL_UNSIGNED_INT, null
 
 Ne pas activer `GL_CULL_FACE` : le sens des triangles n'est pas garanti.
 
+## Export
+
+```cpp
+try {
+    manager.exportLayer(id, "/chemin/vers/resultat.shp");
+} catch (const geoback::ExportError& e) {
+    // fichier déjà présent, dossier absent, source disparue...
+}
+```
+
+- La géométrie est **relue dans le fichier d'origine** (double précision, même CRS) :
+  les maillages OpenGL, recentrés en `float` et triangulés, ne permettent pas de
+  reconstruire le fichier. Seuls les attributs viennent de la table de la couche.
+- Format : shapefile uniquement ; `outPath` doit finir par `.shp`.
+- **Jamais d'écrasement** : ni du fichier d'origine, ni d'un fichier existant (il suffit
+  qu'un seul des `.shp`, `.shx`, `.dbf`, `.prj`, `.cpg` existe). Le front demande à
+  l'utilisateur un autre nom, ou supprime lui-même l'ancien fichier après confirmation.
+- Contrôle : mêmes colonnes et autant d'objets dans la source que de lignes dans la table,
+  sinon `ExportError` (le fichier d'origine a été modifié depuis l'import).
+- Écrit en UTF-8 (fichier `.cpg`). Colonnes : mêmes noms, types et largeurs que la source ;
+  une colonne texte trop étroite est élargie par GDAL jusqu'à 254 octets (maximum d'un
+  `.dbf`), au-delà la valeur est tronquée.
+- Valeur vide → `NULL` (dans une colonne numérique, `""` deviendrait `0`).
+- En cas d'échec, aucun fichier n'est laissé. L'export n'émet aucun événement.
+
 ## Limites actuelles
 
 - Pas de reprojection : les coordonnées restent dans le CRS du fichier. Pour superposer
@@ -116,6 +141,6 @@ Ne pas activer `GL_CULL_FACE` : le sens des triangles n'est pas garanti.
 
 ```bash
 cmake -S . -B build && cmake --build build -j
-ctest --test-dir build --output-on-failure      # test_vector_loader, test_layer_manager...
+ctest --test-dir build --output-on-failure      # test_vector_loader, test_vector_exporter...
 ./build/test_shapefile fichier.shp [sortie.shp] # test manuel (export de TOM)
 ```

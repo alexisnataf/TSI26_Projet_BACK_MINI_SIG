@@ -70,11 +70,13 @@ private:
 
 // Équivalent de :
 //   ogr2ogr -f "ESRI Shapefile" -a_srs EPSG:2154 -nlt <type> -oo KEEP_GEOM_COLUMNS=NO
-//           -lco ENCODING=UTF-8 <shp> <csv>
+//           -oo AUTODETECT_TYPE=YES -lco ENCODING=UTF-8 <shp> <csv>
 inline void csvToShapefile(const std::string& csv, const std::string& shp,
                            const std::string& geometryType) {
     GDALAllRegister();
-    const char* openOptions[] = {"KEEP_GEOM_COLUMNS=NO", nullptr};  // la colonne WKT n'est pas un attribut
+    // KEEP_GEOM_COLUMNS=NO : la colonne WKT n'est pas un attribut ;
+    // AUTODETECT_TYPE=YES : les colonnes numériques (surface) deviennent des entiers.
+    const char* openOptions[] = {"KEEP_GEOM_COLUMNS=NO", "AUTODETECT_TYPE=YES", nullptr};
     GDALDatasetH source = GDALOpenEx(csv.c_str(), GDAL_OF_VECTOR, nullptr, openOptions, nullptr);
     if (!source) throw std::runtime_error("CSV de test illisible : " + csv);
 

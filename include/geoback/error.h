@@ -31,4 +31,11 @@ public:
     explicit SourceError(const std::string& message) : Error(message) {}
 };
 
+// L'export n'a pas pu se faire (fichier existant, dossier absent, source modifiée...).
+// Dans ce cas aucun fichier n'est laissé à moitié écrit.
+class ExportError : public Error {
+public:
+    explicit ExportError(const std::string& message) : Error(message) {}
+};
+
 }  // namespace geoback
