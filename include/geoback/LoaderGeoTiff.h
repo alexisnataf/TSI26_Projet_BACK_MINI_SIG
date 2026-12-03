@@ -7,12 +7,12 @@ public:
     int GetWidth();
     int GetHeight();
     int GetLayerCount();
-    const char* GetProjectionRef();
+    std::string GetProjectionRef();
     float* BufferRasterLayer(int layer_index);
 
 private:
     int layer_count;
-    const char* projection_ref;
+    std::string projection_ref;
     int width;
     int height;
     std::string file;
