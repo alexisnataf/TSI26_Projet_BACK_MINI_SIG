@@ -1,6 +1,7 @@
 #include "geoback/layer_manager.h"
 
 #include "registry/layer_registry.h"
+#include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
 
 #include <filesystem>
@@ -75,6 +76,11 @@ LayerInfo LayerManager::getLayerInfo(LayerId id) const {
 
 const VectorData& LayerManager::getVectorData(LayerId id) const {
     return impl_->registry.get(id).vector;
+}
+
+void LayerManager::exportLayer(LayerId id, const std::string& outPath) const {
+    const LayerEntry& entry = impl_->registry.get(id);  // LayerNotFound si inconnu
+    VectorExporter::exportShapefile(entry.info.source, entry.vector.table, outPath);
 }
 
 }  // namespace geoback

@@ -40,7 +40,7 @@ cmake -S . -B build && cmake --build build -j && ctest --test-dir build --output
 
 ## Périmètre actuel (décision d'équipe du 03/12/2026)
 Shapefiles uniquement. Contrat public limité à : `importLayer`, `removeLayer`, `listLayers`,
-`getLayerInfo`, `getVectorData`, `setListener`. Phases 2 (PostGIS), 3 (flux, raster) et
-4 (traitements) suspendues : n'ajouter aucune signature ni valeur d'énumération publique
+`getLayerInfo`, `getVectorData`, `setListener`, `exportLayer` (ajouté après validation). Phases 2 (PostGIS), 3 (flux, raster) et
+4 (traitements, sauf l'export) suspendues : n'ajouter aucune signature ni valeur d'énumération publique
 non validée par l'équipe (elle serait gelée dans un tag). Ne pas toucher à la branche
 GeoTIFF de Nino. Voir `docs/ARCHITECTURE.md`.

@@ -53,6 +53,13 @@ public:
     // ou la destruction du LayerManager. LayerNotFound si inconnu.
     const VectorData& getVectorData(LayerId id) const;
 
+    // Écrit la couche dans un NOUVEAU shapefile (`outPath` doit finir par .shp).
+    // La géométrie est relue dans le fichier d'origine (double précision, même CRS) ;
+    // les attributs viennent de la table de la couche. Le fichier d'origine et les
+    // fichiers existants ne sont jamais écrasés. N'émet aucun événement.
+    // Erreurs : LayerNotFound, ExportError (rien n'est laissé sur le disque).
+    void exportLayer(LayerId id, const std::string& outPath) const;
+
 private:
     class Impl;  // cache GDAL et le registre : le frontend n'en dépend pas
     std::unique_ptr<Impl> impl_;

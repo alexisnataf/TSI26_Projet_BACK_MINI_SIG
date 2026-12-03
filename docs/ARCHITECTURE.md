@@ -13,7 +13,7 @@ renvoie des tableaux prêts pour OpenGL. Le frontend ne voit ni GDAL ni PostGIS.
  LayerManager ──────── événements (Added / Removed / Modified)
       │
       ├── registry/   liste des couches (id -> LayerInfo + VectorData)
-      ├── vector/     lecture + triangulation (earcut)
+      ├── vector/     lecture + triangulation (earcut), export shapefile
       └── common/     utilitaires GDAL
 ```
 
@@ -34,6 +34,7 @@ ensuite (`storage/` PostGIS, `sources/` flux, `raster/`, traitements) sont suspe
 | `src/registry/layer_registry.*` | `std::map<LayerId, LayerEntry>`, ids jamais réutilisés | 1 |
 | `src/common/gdal_utils.*` | initialisation GDAL unique, messages d'erreur, ouverture | 1 |
 | `src/vector/vector_loader.*` | ex-`ShapefileLoader` : couche OGR -> `VectorData` | 1 |
+| `src/vector/vector_exporter.*` | relit la source, écrit un nouveau shapefile avec la table | 1 |
 | `third_party/mapbox/earcut.hpp` | triangulation (licence ISC) | 1 |
 
 Code des camarades, pas encore intégré au `LayerManager` (headers publics hérités) :
@@ -43,7 +44,7 @@ Code des camarades, pas encore intégré au `LayerManager` (headers publics hér
 | `include/geoback/wfs.hpp`, `src/wfs.cpp` | Ashrafsellak9 | suspendue (flux) |
 | `include/geoback/wms.hpp`, `src/wms.cpp` | Ashrafsellak9 | suspendue (flux) |
 | `include/geoback/wmts.hpp`, `src/wmts.cpp` | Rihani26 | suspendue (flux) |
-| `src/export_shapefile.*` | TOM77130 | remplacé par `vector/vector_exporter` après accord (suspendu) |
+| `src/export_shapefile.*` | TOM77130 | remplacé par `vector/vector_exporter` ; à retirer après accord de l'auteur (utilisé seulement par `test_shapefile`) |
 | `include/geoback/city_building.hpp`, `src/city_building.cpp` | Adnan | phase à décider |
 | `include/geoback/version.hpp`, `src/version.cpp` | romainbernasconi1 | inchangé |
 
@@ -62,6 +63,18 @@ Code des camarades, pas encore intégré au `LayerManager` (headers publics hér
 4. L'événement `Added` est émis, puis l'identifiant est renvoyé.
 
 `removeLayer` retire l'entrée du registre (les données sont libérées), puis émet `Removed`.
+
+## Parcours d'un export
+
+1. `exportLayer(id, outPath)` récupère l'entrée (`LayerNotFound` sinon).
+2. `VectorExporter` vérifie le chemin (`.shp`, pas l'origine, rien d'existant, dossier
+   présent), rouvre la source et contrôle qu'elle correspond toujours à la table.
+3. Il écrit chaque objet : géométrie de la source (double), attributs de la table.
+4. En cas d'erreur pendant l'écriture, les fichiers partiels sont supprimés.
+
+Pourquoi relire la source : les sommets OpenGL sont en `float` recentrés et les polygones
+triangulés ; reconstruire le fichier à partir d'eux perdrait de la précision et la forme
+des polygones.
 
 ## Choix et raisons
 

@@ -90,6 +90,19 @@ int main() {
     CHECK(events.size() == 4);
     CHECK(events[3].type == LayerEventType::Added && events[3].id == points);
 
+    std::cout << "--- Export ---\n";
+    const std::string exported = dir.file("export_points.shp");
+    manager.exportLayer(points, exported);
+    CHECK(events.size() == 4);  // l'export n'émet aucun événement
+    const LayerId reimported = manager.importLayer(exported);
+    CHECK(manager.getVectorData(reimported).table.rows == manager.getVectorData(points).table.rows);
+    CHECK(manager.getVectorData(reimported).points.indices.size() == 3);
+    CHECK_THROWS(manager.exportLayer(points, files.points), ExportError);   // jamais l'origine
+    CHECK_THROWS(manager.exportLayer(points, exported), ExportError);       // déjà présent
+    CHECK_THROWS(manager.exportLayer(polygons, dir.file("x.shp")), LayerNotFound);  // supprimée
+    manager.removeLayer(reimported);
+    events.resize(4);
+
     std::cout << "--- Désabonnement ---\n";
     manager.setListener({});
     manager.removeLayer(points);

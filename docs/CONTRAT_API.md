@@ -29,6 +29,7 @@ installé sur la machine, car `geoback` s'y lie.
 | `listLayers()` | `std::vector<LayerInfo>` dans l'ordre d'import | |
 | `getLayerInfo(id)` | métadonnées | `LayerNotFound` |
 | `getVectorData(id)` | `const VectorData&`, valable jusqu'à la suppression | `LayerNotFound` |
+| `exportLayer(id, outPath)` | écrit un **nouveau** shapefile (`.shp`) ; aucun événement | `LayerNotFound`, `ExportError` |
 
 Rien d'autre n'est promis : les fonctions suivantes (PostGIS, flux, raster,
 traitements) seront ajoutées dans une version ultérieure, une fois validées par l'équipe.
@@ -68,6 +69,7 @@ Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
 |---|---|
 | `LayerNotFound` | identifiant inconnu ou supprimé (`id()` le donne) |
 | `SourceError` | fichier introuvable, illisible, sans couche, ou sans objet |
+| `ExportError` | chemin sans `.shp`, fichier d'origine visé, fichier déjà présent, dossier absent, source disparue ou modifiée depuis l'import ; aucun fichier n'est laissé |
 
 ## Threads
 
@@ -80,3 +82,4 @@ Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
 | 2026-12-03 | **Supprimé** `geoback/loader_shapefile.h` (`ShapefileLoader`, `ShapeData`). Le chargement passe par `LayerManager::importLayer`. `Mesh` → `mesh.h`, `AttributeTable` → `attribute_table.h`, `ShapeData` → `VectorData` (`vector_data.h`, ajoute `extent[4]`). |
 | 2026-12-03 | **Ajouté** `types.h`, `error.h`, `mesh.h`, `attribute_table.h`, `vector_data.h`, `source_descriptor.h`, `layer_info.h`, `layer_events.h`, `layer_manager.h`. |
 | 2026-12-03 | `earcut.hpp` n'est plus exporté (`include/mapbox/` → `third_party/mapbox/`, privé). |
+| 2026-12-03 | **Ajouté** `LayerManager::exportLayer(LayerId, const std::string&) const` et l'exception `ExportError` (validés par l'équipe). |

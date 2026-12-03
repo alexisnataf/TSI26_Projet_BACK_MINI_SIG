@@ -8,7 +8,7 @@ temporaire avec `GDALVectorTranslate` (l'équivalent bibliothèque d'`ogr2ogr`).
 
 ```bash
 ogr2ogr -f "ESRI Shapefile" -a_srs EPSG:2154 -oo KEEP_GEOM_COLUMNS=NO \
-        -lco ENCODING=UTF-8 /tmp/polygons.shp data/polygons.csv
+        -oo AUTODETECT_TYPE=YES -lco ENCODING=UTF-8 /tmp/polygons.shp data/polygons.csv
 ```
 
 | Fichier | Contenu |

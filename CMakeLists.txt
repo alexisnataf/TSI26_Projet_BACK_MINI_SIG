@@ -42,9 +42,11 @@ if(PROJECT_IS_TOP_LEVEL)
 
     geoback_internal_test(test_vector_loader)
     geoback_internal_test(test_layer_manager)
+    geoback_internal_test(test_vector_exporter)
     geoback_internal_test(test_shapefile)  # manuel : ./test_shapefile fichier.shp [sortie.shp]
     add_test(NAME test_vector_loader COMMAND test_vector_loader)
     add_test(NAME test_layer_manager COMMAND test_layer_manager)
+    add_test(NAME test_vector_exporter COMMAND test_vector_exporter)
 
     # Comme le frontend : uniquement la cible geoback, donc ni src/ ni les en-têtes GDAL.
     add_executable(test_public_headers tests/test_public_headers.cpp)
