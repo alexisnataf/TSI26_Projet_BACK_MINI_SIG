@@ -9,6 +9,7 @@ public:
     int GetLayerCount();
     std::string GetProjectionRef();
     float* BufferRasterLayer(int layer_index);
+    double* GetGeoTransform();
 
 private:
     int layer_count;
@@ -16,4 +17,5 @@ private:
     int width;
     int height;
     std::string file;
+    double * geotransform;
 };

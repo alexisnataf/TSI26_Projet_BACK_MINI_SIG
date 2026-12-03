@@ -24,6 +24,7 @@ void LoaderGeoTiff::load(std::string file_path){
     width = poDataset->GetRasterXSize();
     height = poDataset->GetRasterYSize();
     file=file_path;
+    poDataset->GetGeoTransform(geotransform);
     GDALClose(&poDataset);
 
 }
@@ -70,4 +71,8 @@ int LoaderGeoTiff::GetLayerCount(){
 
 std::string LoaderGeoTiff::GetProjectionRef(){
     return projection_ref;
+}
+
+double* LoaderGeoTiff::GetGeoTransform(){
+    return geotransform;
 }

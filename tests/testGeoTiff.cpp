@@ -12,6 +12,12 @@ int main()
     std::cout<<"Taille du fichier "<<loader.GetWidth()<<" "<<loader.GetHeight()<<"\n";
     std::cout<<"Le fichier a "<<loader.GetLayerCount()<<" couches\n";
     std::cout<<"Son système de projection est "<<loader.GetProjectionRef()<<"\n";
+    std::cout<<"La coordonnée x du pixel haut gauche est : "<<loader.GetGeoTransform()[0]<<"\n";// Coordonnée x du pixel haut gauche
+    std::cout<<"La résolution west-est d'un pixel est : "<<loader.GetGeoTransform()[1]<<"\n";// Résolution west-est d'un pixel
+    std::cout<<"Valeur nulle "<<loader.GetGeoTransform()[2]<<"\n";// 0
+    std::cout<<"La coordonnée y du pixel haut gauche est : "<<loader.GetGeoTransform()[3]<<"\n";// Coordonnée y du pixel haut gauche
+    std::cout<<"Valeur nulle "<<loader.GetGeoTransform()[4]<<"\n";// 0
+    std::cout<<"La résolution nord-sud d'un pixel est : "<<loader.GetGeoTransform()[5]<<"\n";// Résolution nord-sud d'un pixel
     int zero=0;
     int non_zero=0;
     int x = loader.GetWidth();
