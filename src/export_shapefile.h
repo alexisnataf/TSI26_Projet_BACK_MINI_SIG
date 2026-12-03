@@ -1,6 +1,6 @@
 #pragma once
 
-#include "geoback/loader_shapefile.h"
+#include "geoback/vector_data.h"
 #include <string>
 #include <gdal_priv.h>
 
@@ -8,10 +8,10 @@ namespace geoback {
 
 class ShapefileExporter {
 public:
-    static void exportToFile(const ShapeData& data, const std::string& path);
+    static void exportToFile(const VectorData& data, const std::string& path);
 
 private:
-    static void writeLayer(const ShapeData& data,
+    static void writeLayer(const VectorData& data,
                            const std::string& outPath,
                            OGRwkbGeometryType geomType);
 };

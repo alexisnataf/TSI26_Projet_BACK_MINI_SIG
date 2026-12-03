@@ -1,0 +1,90 @@
+#include "geoback/layer_manager.h"
+#include "sources/wfs_source.h"
+#include "registry/layer_registry.h"
+#include "vector/vector_exporter.h"
+#include "vector/vector_loader.h"
+
+#include <filesystem>
+#include <utility>
+
+namespace geoback {
+
+namespace {
+
+// Nom affiché : la couche demandée, sinon le nom du fichier sans extension.
+std::string displayName(const SourceDescriptor& source) {
+    if (!source.layerName.empty()) return source.layerName;
+    const std::string stem = std::filesystem::path(source.location).stem().string();
+    return stem.empty() ? source.location : stem;
+}
+
+}  // namespace
+
+class LayerManager::Impl {
+public:
+    LayerRegistry registry;
+    LayerListener listener;
+
+    void emit(LayerEventType type, LayerId id) const {
+        if (listener) listener(LayerEvent{type, id});
+    }
+};
+
+LayerManager::LayerManager() : impl_(std::make_unique<Impl>()) {}
+LayerManager::~LayerManager() = default;
+LayerManager::LayerManager(LayerManager&&) noexcept = default;
+LayerManager& LayerManager::operator=(LayerManager&&) noexcept = default;
+
+void LayerManager::setListener(LayerListener listener) {
+    impl_->listener = std::move(listener);
+}
+
+LayerId LayerManager::importLayer(const std::string& path) {
+    return importLayer(SourceDescriptor::file(path));
+}
+
+LayerId LayerManager::importLayer(const SourceDescriptor& source) {
+    // Tout est lu AVANT de toucher au registre : un échec ne laisse aucune trace.
+    LayerEntry entry;
+    if (source.type == SourceType::Wfs) {
+        entry.vector = loadWfs(source);
+    } else {
+        entry.vector = VectorLoader().load(source.location, source.layerName);
+    }
+
+    entry.info.name = displayName(source);
+    entry.info.kind = LayerKind::Vector;
+    entry.info.source = source;
+    entry.info.crsWkt = entry.vector.crsWkt;
+    for (int i = 0; i < 4; ++i) entry.info.extent[i] = entry.vector.extent[i];
+    entry.info.featureCount = entry.vector.table.rows.size();
+
+    const LayerId id = impl_->registry.add(std::move(entry));
+    impl_->emit(LayerEventType::Added, id);
+    return id;
+}
+
+void LayerManager::removeLayer(LayerId id) {
+    impl_->registry.remove(id);  // LayerNotFound si inconnu (et rien n'est émis)
+    // Émis après la suppression : le frontend peut libérer ses buffers sans risque.
+    impl_->emit(LayerEventType::Removed, id);
+}
+
+std::vector<LayerInfo> LayerManager::listLayers() const {
+    return impl_->registry.list();
+}
+
+LayerInfo LayerManager::getLayerInfo(LayerId id) const {
+    return impl_->registry.get(id).info;
+}
+
+const VectorData& LayerManager::getVectorData(LayerId id) const {
+    return impl_->registry.get(id).vector;
+}
+
+void LayerManager::exportLayer(LayerId id, const std::string& outPath) const {
+    const LayerEntry& entry = impl_->registry.get(id);  // LayerNotFound si inconnu
+    VectorExporter::exportShapefile(entry.info.source, entry.vector.table, outPath);
+}
+
+}  // namespace geoback

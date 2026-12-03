@@ -1,68 +1,74 @@
-#include "geoback/loader_shapefile.h"
+#include "vector/vector_loader.h"
+
+#include "common/gdal_utils.h"
+#include "geoback/error.h"
 
 #include <cpl_conv.h>
-#include <gdal_priv.h>
 #include <ogrsf_frmts.h>
-#include <mapbox/earcut.hpp>
-#include <iostream>
+
+#include "mapbox/earcut.hpp"
 
 #include <array>
-#include <stdexcept>
 #include <utility>
 
 namespace geoback {
 
-ShapeData ShapefileLoader::load(const std::string& path) {
-    GDALAllRegister();
-
-    GDALDatasetUniquePtr dataset(GDALDataset::Open(path.c_str(), GDAL_OF_VECTOR));
-    if (!dataset) throw std::runtime_error("Impossible d'ouvrir : " + path);
-
-    OGRLayer* layer = dataset->GetLayer(0);
-    if (!layer) throw std::runtime_error("Aucune couche : " + path);
-
-    OGREnvelope extent;
-    if (layer->GetExtent(&extent, TRUE) != OGRERR_NONE) {
-        throw std::runtime_error("Couche vide : " + path);
+VectorData VectorLoader::load(const std::string& path, const std::string& layerName) {
+    GDALDatasetUniquePtr dataset = openVectorDataset(path);
+    if (!dataset) {
+        throw SourceError("Impossible d'ouvrir : " + path + " (" +
+                          lastGdalError("fichier introuvable ou format non reconnu") + ")");
     }
 
-    data_ = ShapeData{};  // repart de zéro à chaque chargement
+    OGRLayer* layer = layerName.empty() ? dataset->GetLayer(0)
+                                        : dataset->GetLayerByName(layerName.c_str());
+    if (!layer) {
+        throw SourceError(layerName.empty() ? "Aucune couche vectorielle : " + path
+                                            : "Couche « " + layerName + " » absente de : " + path);
+    }
+    // La couche appartient au dataset, qui reste ouvert pendant la lecture.
+    return load(*layer, path);
+}
+
+VectorData VectorLoader::load(OGRLayer& layer, const std::string& sourceName) {
+    OGREnvelope env;
+    if (layer.GetExtent(&env, TRUE) != OGRERR_NONE) {
+        throw SourceError("Couche vide : " + sourceName);
+    }
+
+    data_ = VectorData{};  // repart de zéro à chaque chargement
 
     // Origine au centre de l'emprise (précision des float)
-    data_.origin[0] = (extent.MinX + extent.MaxX) / 2.0;
-    data_.origin[1] = (extent.MinY + extent.MaxY) / 2.0;
-    data_.halfWidth = static_cast<float>((extent.MaxX - extent.MinX) / 2.0);
-    data_.halfHeight = static_cast<float>((extent.MaxY - extent.MinY) / 2.0);
-
+    data_.origin[0] = (env.MinX + env.MaxX) / 2.0;
+    data_.origin[1] = (env.MinY + env.MaxY) / 2.0;
+    data_.halfWidth = static_cast<float>((env.MaxX - env.MinX) / 2.0);
+    data_.halfHeight = static_cast<float>((env.MaxY - env.MinY) / 2.0);
+    data_.extent[0] = env.MinX;
+    data_.extent[1] = env.MinY;
+    data_.extent[2] = env.MaxX;
+    data_.extent[3] = env.MaxY;
 
     // Système de coordonnées
-    if (const OGRSpatialReference* srs = layer->GetSpatialRef()) {
+    if (const OGRSpatialReference* srs = layer.GetSpatialRef()) {
         char* wkt = nullptr;
-        if (srs->exportToWkt(&wkt) == OGRERR_NONE) data_.crsWkt = wkt;
+        if (srs->exportToWkt(&wkt) == OGRERR_NONE && wkt) data_.crsWkt = wkt;
         CPLFree(wkt);
-
-
-        const char* name = srs->GetName();
-        const char* code = srs->GetAuthorityCode(nullptr);
-        std::cout << name <<" ie "<< code << "\n";
-
     }
 
     // Noms des colonnes
-    OGRFeatureDefn* defn = layer->GetLayerDefn();
+    OGRFeatureDefn* defn = layer.GetLayerDefn();
     const int fieldCount = defn->GetFieldCount();
     for (int i = 0; i < fieldCount; ++i) {
         data_.table.fields.emplace_back(defn->GetFieldDefn(i)->GetNameRef());
     }
 
     // Attributs et géométrie de chaque objet
-    for (const auto& feature : *layer) {
+    layer.ResetReading();
+    for (const auto& feature : layer) {
         std::vector<std::string> row;
         row.reserve(fieldCount);
         for (int i = 0; i < fieldCount; ++i) {
-            row.emplace_back(feature->IsFieldSetAndNotNull(i)
-                                 ? feature->GetFieldAsString(i)
-                                 : "");
+            row.emplace_back(feature->IsFieldSetAndNotNull(i) ? feature->GetFieldAsString(i) : "");
         }
         data_.table.rows.push_back(std::move(row));
 
@@ -72,10 +78,16 @@ ShapeData ShapefileLoader::load(const std::string& path) {
         }
     }
 
+    // Un shapefile vide a quand même une emprise valide dans son en-tête :
+    // GetExtent ne suffit pas, on vérifie qu'au moins un objet a été lu.
+    if (data_.table.rows.empty()) {
+        throw SourceError("Couche vide : " + sourceName);
+    }
+
     return std::move(data_);
 }
 
-void ShapefileLoader::addGeometry(const OGRGeometry* geom) {
+void VectorLoader::addGeometry(const OGRGeometry* geom) {
     switch (wkbFlatten(geom->getGeometryType())) {
     case wkbPoint: {
         const OGRPoint* p = geom->toPoint();
@@ -95,22 +107,22 @@ void ShapefileLoader::addGeometry(const OGRGeometry* geom) {
     case wkbMultiLineString:
     case wkbMultiPolygon:
     case wkbGeometryCollection:
+        // chaque partie est rattachée au même objet (la dernière ligne de la table)
         for (const OGRGeometry* part : *geom->toGeometryCollection()) {
             addGeometry(part);
         }
         break;
     default:
-        break;  // type non géré
+        break;  // type non géré (courbes, TIN...) : ignoré
     }
 }
 
-void ShapefileLoader::addLine(const OGRLineString* line) {
+void VectorLoader::addLine(const OGRLineString* line) {
     const int n = line->getNumPoints();
     if (n < 2) return;
 
     for (int i = 0; i < n; ++i) {
-        const auto index = addVertex(data_.lines,
-                                     line->getX(i), line->getY(i), line->getZ(i));
+        const auto index = addVertex(data_.lines, line->getX(i), line->getY(i), line->getZ(i));
         if (i > 0) {  // un segment = 2 indices
             data_.lines.indices.push_back(index - 1);
             data_.lines.indices.push_back(index);
@@ -118,21 +130,20 @@ void ShapefileLoader::addLine(const OGRLineString* line) {
     }
 }
 
-void ShapefileLoader::addPolygon(const OGRPolygon* polygon) {
+void VectorLoader::addPolygon(const OGRPolygon* polygon) {
     std::vector<std::vector<std::array<double, 2>>> rings;
     const auto base = static_cast<std::uint32_t>(data_.polygons.vertices.size() / 3);
 
     // r = -1 : contour extérieur, puis les trous
     for (int r = -1; r < polygon->getNumInteriorRings(); ++r) {
-        const OGRLinearRing* ring =
-            r < 0 ? polygon->getExteriorRing() : polygon->getInteriorRing(r);
+        const OGRLinearRing* ring = r < 0 ? polygon->getExteriorRing() : polygon->getInteriorRing(r);
         if (!ring) return;
 
         int n = ring->getNumPoints();
         if (n > 1 && ring->get_IsClosed()) --n;  // dernier point = premier
         if (n < 3) {
-            if (r < 0) return;
-            continue;
+            if (r < 0) return;  // contour extérieur invalide : polygone ignoré
+            continue;           // trou invalide : ignoré
         }
 
         rings.emplace_back();
@@ -144,20 +155,19 @@ void ShapefileLoader::addPolygon(const OGRPolygon* polygon) {
         }
     }
 
-    // Triangulation
+    // Triangulation : earcut numérote à partir de 0, on décale du premier sommet du polygone
     for (const auto i : mapbox::earcut<std::uint32_t>(rings)) {
         data_.polygons.indices.push_back(base + i);
     }
 }
 
-std::uint32_t ShapefileLoader::addVertex(Mesh& mesh, double x, double y, double z) {
+std::uint32_t VectorLoader::addVertex(Mesh& mesh, double x, double y, double z) {
     const auto index = static_cast<std::uint32_t>(mesh.vertices.size() / 3);
     mesh.vertices.push_back(static_cast<float>(x - data_.origin[0]));
     mesh.vertices.push_back(static_cast<float>(y - data_.origin[1]));
     mesh.vertices.push_back(static_cast<float>(z - data_.origin[2]));
     // l'objet en cours est la dernière ligne de la table
-    mesh.featureIds.push_back(
-        static_cast<std::uint32_t>(data_.table.rows.size() - 1));
+    mesh.featureIds.push_back(static_cast<std::uint32_t>(data_.table.rows.size() - 1));
     return index;
 }
 
