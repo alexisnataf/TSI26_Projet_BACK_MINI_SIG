@@ -57,4 +57,12 @@ if(PROJECT_IS_TOP_LEVEL)
     add_executable(test_version tests/test_version.cpp)
     target_link_libraries(test_version PRIVATE geoback)
     add_test(NAME test_version COMMAND test_version)
+
+    # Test manuel du lecteur GeoTIFF (chemin du fichier écrit dans le test, pas dans ctest).
+    # Il inclut LoaderGeoTiff.cpp directement : on le lie donc à GDAL seul, pas à geoback.
+    add_executable(test_geotiff tests/testGeoTiff.cpp)
+    target_link_libraries(test_geotiff PRIVATE GDAL::GDAL)
+    target_include_directories(test_geotiff PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
 endif()
