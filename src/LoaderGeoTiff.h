@@ -1,9 +1,10 @@
 #include "gdal_priv.h"
 #include <string>
+#include "geoback/raster_data.h"
 
 class LoaderGeoTiff{
 public:
-    void load(std::string file_path);
+    RasterData load(std::string file_path);
     int GetWidth();
     int GetHeight();
     int GetLayerCount();
