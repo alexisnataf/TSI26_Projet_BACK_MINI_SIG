@@ -1,5 +1,6 @@
 #include "geoback/layer_manager.h"
 #include "sources/wfs_source.h"
+#include "sources/wms_source.h"
 #include "registry/layer_registry.h"
 #include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
@@ -46,18 +47,29 @@ LayerId LayerManager::importLayer(const std::string& path) {
 LayerId LayerManager::importLayer(const SourceDescriptor& source) {
     // Tout est lu AVANT de toucher au registre : un échec ne laisse aucune trace.
     LayerEntry entry;
-    if (source.type == SourceType::Wfs) {
-        entry.vector = loadWfs(source);
+
+    if (source.type == SourceType::Wms) {
+        // Couche raster : une image
+        entry.raster = loadWms(source);
+        entry.info.kind = LayerKind::Raster;
+        entry.info.crsWkt = entry.raster.crsWkt;
+        for (int i = 0; i < 4; ++i) entry.info.extent[i] = entry.raster.extent[i];
+        entry.info.featureCount = 0;
     } else {
-        entry.vector = VectorLoader().load(source.location, source.layerName);
+        // Couche vectorielle : fichier ou WFS
+        if (source.type == SourceType::Wfs) {
+            entry.vector = loadWfs(source);
+        } else {
+            entry.vector = VectorLoader().load(source.location, source.layerName);
+        }
+        entry.info.kind = LayerKind::Vector;
+        entry.info.crsWkt = entry.vector.crsWkt;
+        for (int i = 0; i < 4; ++i) entry.info.extent[i] = entry.vector.extent[i];
+        entry.info.featureCount = entry.vector.table.rows.size();
     }
 
     entry.info.name = displayName(source);
-    entry.info.kind = LayerKind::Vector;
     entry.info.source = source;
-    entry.info.crsWkt = entry.vector.crsWkt;
-    for (int i = 0; i < 4; ++i) entry.info.extent[i] = entry.vector.extent[i];
-    entry.info.featureCount = entry.vector.table.rows.size();
 
     const LayerId id = impl_->registry.add(std::move(entry));
     impl_->emit(LayerEventType::Added, id);
@@ -84,7 +96,18 @@ const VectorData& LayerManager::getVectorData(LayerId id) const {
 
 void LayerManager::exportLayer(LayerId id, const std::string& outPath) const {
     const LayerEntry& entry = impl_->registry.get(id);  // LayerNotFound si inconnu
+    if (entry.info.kind != LayerKind::Vector) {
+        throw ExportError("Seules les couches vectorielles s'exportent en shapefile");
+    }
     VectorExporter::exportShapefile(entry.info.source, entry.vector.table, outPath);
+}
+
+const RasterData& LayerManager::getRasterData(LayerId id) const {
+    const LayerEntry& entry = impl_->registry.get(id);  // LayerNotFound si inconnu
+    if (entry.info.kind != LayerKind::Raster) {
+        throw Error("La couche " + std::to_string(id) + " n'est pas un raster");
+    }
+    return entry.raster;
 }
 
 }  // namespace geoback

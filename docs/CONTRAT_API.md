@@ -29,7 +29,8 @@ installé sur la machine, car `geoback` s'y lie.
 | `listLayers()` | `std::vector<LayerInfo>` dans l'ordre d'import | |
 | `getLayerInfo(id)` | métadonnées | `LayerNotFound` |
 | `getVectorData(id)` | `const VectorData&`, valable jusqu'à la suppression | `LayerNotFound` |
-| `exportLayer(id, outPath)` | écrit un **nouveau** shapefile (`.shp`) ; aucun événement | `LayerNotFound`, `ExportError` |
+| `getRasterData(id)` | `const RasterData&` d'une couche raster, valable jusqu'à la suppression | `LayerNotFound`, `Error` si ce n'est pas un raster |
+| `exportLayer(id, outPath)` | écrit un **nouveau** shapefile (`.shp`) ; aucun événement ; couches vectorielles seulement | `LayerNotFound`, `ExportError` |
 
 Rien d'autre n'est promis : les fonctions suivantes (PostGIS, flux, raster,
 traitements) seront ajoutées dans une version ultérieure, une fois validées par l'équipe.
@@ -39,11 +40,12 @@ traitements) seront ajoutées dans une version ultérieure, une fois validées p
 | Type | Header | Contenu |
 |---|---|---|
 | `LayerId` | `types.h` | `std::uint32_t`, jamais réutilisé ; `InvalidLayerId = 0` |
-| `LayerKind` | `types.h` | `Vector` (seule valeur pour l'instant) |
+| `LayerKind` | `types.h` | `Vector`, `Raster` |
 | `Mesh` | `mesh.h` | `vertices` (x,y,z float), `indices` (uint32), `featureIds` (un par sommet) |
 | `AttributeTable` | `attribute_table.h` | `fields`, `rows[i][j]` en texte UTF-8, vide = absent |
 | `VectorData` | `vector_data.h` | `points`, `lines`, `polygons`, `table`, `origin[3]`, `halfWidth`, `halfHeight`, `extent[4]`, `crsWkt` |
-| `SourceDescriptor` | `source_descriptor.h` | `type` (`File` seulement), `location`, `layerName`, `options` (réservé, ignoré) ; `SourceDescriptor::file(path)` |
+| `RasterData` | `raster_data.h` | `width`, `height`, `pixels` (RGBA, 4 octets par pixel, première ligne = haut de l'image), `extent[4]`, `crsWkt` |
+| `SourceDescriptor` | `source_descriptor.h` | `type` (`File`, `Wfs`, `Wms`), `location`, `layerName`, `bbox[4]` (Lambert-93, flux), `imageWidth`/`imageHeight` (WMS), `options` (réservé) ; `file(path)`, `wfs(url, couche, minX, minY, maxX, maxY)`, `wms(url, couche, minX, minY, maxX, maxY, largeur, hauteur)` |
 | `LayerInfo` | `layer_info.h` | `id`, `name`, `kind`, `source`, `crsWkt`, `extent[4]`, `featureCount` |
 | `LayerEvent`, `LayerListener` | `layer_events.h` | `type` (`Added`/`Removed`) + `id` ; `std::function<void(const LayerEvent&)>` |
 
@@ -79,6 +81,7 @@ Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
 
 | Date | Changement |
 |---|---|
+| 2026-12-04 | **Ajouté** `LayerKind::Raster`, `RasterData` (`raster_data.h`), `SourceType::Wms`, `SourceDescriptor::wms(...)`, `imageWidth`/`imageHeight`, `LayerManager::getRasterData(id)`. `exportLayer` lance `ExportError` sur une couche raster. |
 | 2026-12-03 | **Supprimé** `geoback/loader_shapefile.h` (`ShapefileLoader`, `ShapeData`). Le chargement passe par `LayerManager::importLayer`. `Mesh` → `mesh.h`, `AttributeTable` → `attribute_table.h`, `ShapeData` → `VectorData` (`vector_data.h`, ajoute `extent[4]`). |
 | 2026-12-03 | **Ajouté** `types.h`, `error.h`, `mesh.h`, `attribute_table.h`, `vector_data.h`, `source_descriptor.h`, `layer_info.h`, `layer_events.h`, `layer_manager.h`. |
 | 2026-12-03 | `earcut.hpp` n'est plus exporté (`include/mapbox/` → `third_party/mapbox/`, privé). |
