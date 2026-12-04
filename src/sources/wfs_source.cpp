@@ -4,7 +4,6 @@
 #include "geoback/error.h"
 #include "vector/vector_loader.h"
 
-#include <gdal_utils.h>   // GDALVectorTranslate (outil de GDAL, différent de common/gdal_utils.h)
 #include <cpl_string.h>
 #include <ogr_spatialref.h>
 #include <ogrsf_frmts.h>
@@ -12,19 +11,6 @@
 #include <string>
 
 namespace geoback {
-
-namespace {
-
-// Copie un jeu de données en mémoire avec les options de "ogr2ogr" ; nullptr si échec.
-GDALDatasetUniquePtr translateToMemory(GDALDataset* input, CPLStringList& args) {
-    GDALVectorTranslateOptions* options = GDALVectorTranslateOptionsNew(args.List(), nullptr);
-    GDALDatasetH inputHandle = GDALDataset::ToHandle(input);
-    GDALDatasetH output = GDALVectorTranslate("", nullptr, 1, &inputHandle, options, nullptr);
-    GDALVectorTranslateOptionsFree(options);
-    return GDALDatasetUniquePtr(GDALDataset::FromHandle(output));
-}
-
-}  // namespace
 
 VectorData loadWfs(const SourceDescriptor& source) {
     // 1. Connexion au serveur
@@ -62,7 +48,7 @@ VectorData loadWfs(const SourceDescriptor& source) {
     //    Seulement l'emprise, et courbes (MultiSurface du GML) converties en polygones.
     //    Pas de -t_srs ici : sinon GDAL demande du Lambert-93 au serveur et inverse les axes.
     CPLStringList downloadArgs;
-    downloadArgs.AddString("-f");   downloadArgs.AddString("MEM");
+    downloadArgs.AddString("-f");   downloadArgs.AddString("Memory");
     downloadArgs.AddString("-spat");
     downloadArgs.AddString(std::to_string(xs[0]).c_str());
     downloadArgs.AddString(std::to_string(ys[0]).c_str());
@@ -71,7 +57,7 @@ VectorData loadWfs(const SourceDescriptor& source) {
     downloadArgs.AddString("-nlt"); downloadArgs.AddString("CONVERT_TO_LINEAR");
     downloadArgs.AddString(source.layerName.c_str());
 
-    GDALDatasetUniquePtr downloaded = translateToMemory(server.get(), downloadArgs);
+    GDALDatasetUniquePtr downloaded = translateVectorToMemory(*server, downloadArgs);
     if (!downloaded) {
         throw SourceError("Couche WFS illisible : " + source.layerName + " (" +
                           lastGdalError("téléchargement impossible") + ")");
@@ -79,10 +65,10 @@ VectorData loadWfs(const SourceDescriptor& source) {
 
     // 4. Deuxième copie : mémoire -> mémoire, reprojetée en Lambert-93
     CPLStringList reprojectArgs;
-    reprojectArgs.AddString("-f");     reprojectArgs.AddString("MEM");
+    reprojectArgs.AddString("-f");     reprojectArgs.AddString("Memory");
     reprojectArgs.AddString("-t_srs"); reprojectArgs.AddString("EPSG:2154");
 
-    GDALDatasetUniquePtr reprojected = translateToMemory(downloaded.get(), reprojectArgs);
+    GDALDatasetUniquePtr reprojected = translateVectorToMemory(*downloaded, reprojectArgs);
     if (!reprojected || !reprojected->GetLayer(0)) {
         throw SourceError("Reprojection impossible : " + source.layerName + " (" +
                           lastGdalError("erreur inconnue") + ")");

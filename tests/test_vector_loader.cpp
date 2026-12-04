@@ -4,6 +4,10 @@
 
 #include "geoback/error.h"
 
+#include <ogr_spatialref.h>
+
+#include <fstream>
+
 using geoback::VectorData;
 using geoback::VectorLoader;
 using namespace testutils;
@@ -86,6 +90,31 @@ int main() {
     }
     CHECK(near(area, 7500.0, 0.5));
     CHECK(near(pol.origin[0], 650250.0) && near(pol.origin[1], 6860250.0));
+
+    std::cout << "--- Reprojection d'un shapefile WGS 84 ---\n";
+    const auto lyonCsv = dir.file("lyon.csv");
+    {
+        std::ofstream out(lyonCsv);
+        out << "WKT,nom\n\"POINT Z (4.8357 45.764 270)\",Lyon\n";
+    }
+    const auto lyonShp = dir.file("lyon.shp");
+    csvToShapefile(lyonCsv, lyonShp, "POINTZ", "EPSG:4326");
+    const auto lyon = loader.load(lyonShp, "lyon");
+    CHECK(lyon.table.rows.size() == 1 && lyon.table.rows[0][0] == "Lyon");
+    CHECK(lyon.points.indices.size() == 1);
+    CHECK(near(realX(lyon, lyon.points, 0), 842666.66, 0.02));
+    CHECK(near(realY(lyon, lyon.points, 0), 6519924.37, 0.02));
+    CHECK(near(lyon.points.vertices[2] + lyon.origin[2], 270.0));
+    CHECK(near(lyon.extent[0], lyon.origin[0]) && near(lyon.extent[3], lyon.origin[1]));
+    OGRSpatialReference lyonSrs;
+    CHECK(lyonSrs.SetFromUserInput(lyon.crsWkt.c_str()) == OGRERR_NONE);
+    const char* code = lyonSrs.GetAuthorityCode(nullptr);
+    CHECK(code && std::string(code) == "2154");
+
+    // Sans .prj, on conserve le comportement de lecture sans SCR.
+    std::filesystem::remove(dir.file("lyon.prj"));
+    const auto noCrs = loader.load(lyonShp);
+    CHECK(noCrs.crsWkt.empty() && near(noCrs.origin[0], 4.8357));
 
     std::cout << "--- Erreurs ---\n";
     CHECK_THROWS(loader.load(dir.file("absent.shp")), geoback::SourceError);
