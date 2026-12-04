@@ -9,7 +9,8 @@ namespace geoback {
 enum class SourceType {
     File,  // fichier vectoriel local (shapefile, GeoPackage...)
     Wfs,   // flux WFS : location = URL du service, layerName = couche
-    Wms    // flux WMS : location = URL du service, layerName = couche (raster)
+    Wms,    // flux WMS : location = URL du service, layerName = couche (raster)
+    GeoTiffFile, // fichier raster geotiff local
 };
 
 // Ce qu'il faut ouvrir. Ne contient JAMAIS de mot de passe :
@@ -55,6 +56,13 @@ struct SourceDescriptor {
     static SourceDescriptor file(const std::string& path) {
         SourceDescriptor s;
         s.type = SourceType::File;
+        s.location = path;
+        return s;
+    }
+
+    static SourceDescriptor GeoTiffFile(const std::string& path) {
+        SourceDescriptor s;
+        s.type = SourceType::GeoTiffFile;
         s.location = path;
         return s;
     }

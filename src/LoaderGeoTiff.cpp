@@ -5,6 +5,8 @@
 #include <cpl_string.h>
 #include "geoback/LoaderGeoTiff.h"
 
+
+
 void LoaderGeoTiff::load(std::string file_path){
     /////////////////Opening the file/////////////////////
 
