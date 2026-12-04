@@ -11,7 +11,7 @@ int main()
     std::cout<<"Ouverture du fichier réussi\n";
     std::cout<<"Taille du fichier "<<loader.GetWidth()<<" "<<loader.GetHeight()<<"\n";
     std::cout<<"Le fichier a "<<loader.GetLayerCount()<<" couches\n";
-    std::cout<<"Son système de projection est "<<loader.GetProjectionRef()<<"\n";
+    std::cout<<"Son système de projection est : "<<loader.GetProjectionRef()<<"\n";
     std::cout<<"La coordonnée x du pixel haut gauche est : "<<loader.GetGeoTransform()[0]<<"\n";// Coordonnée x du pixel haut gauche
     std::cout<<"La résolution west-est d'un pixel est : "<<loader.GetGeoTransform()[1]<<"\n";// Résolution west-est d'un pixel
     std::cout<<"Valeur nulle "<<loader.GetGeoTransform()[2]<<"\n";// 0
@@ -26,8 +26,8 @@ int main()
     for (int i=0;i<x*y;i++){
               if(*(buffer+i)){zero+=1;}
               else{non_zero+=1;}
-          }
-          std::cout<<"Il y a "<<zero<<" zeros et "<<non_zero<<" non zeros dans pafScanline\n";
+    };
+    std::cout<<"Il y a "<<zero<<" zeros et "<<non_zero<<" non zeros dans pafScanline\n";
 
     return 0;
 }

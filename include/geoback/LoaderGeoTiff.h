@@ -18,4 +18,5 @@ private:
     int height;
     std::string file;
     double * geotransform;
+
 };
