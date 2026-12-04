@@ -1,6 +1,7 @@
 #pragma once
 
 #include "geoback/layer_info.h"
+#include "geoback/raster_data.h"
 #include "geoback/types.h"
 #include "geoback/vector_data.h"
 
@@ -12,7 +13,8 @@ namespace geoback {
 // Ce que le backend garde pour une couche.
 struct LayerEntry {
     LayerInfo info;
-    VectorData vector;
+    VectorData vector;   // rempli si info.kind == LayerKind::Vector
+    RasterData raster;   // rempli si info.kind == LayerKind::Raster
 };
 
 // Liste interne des couches (id -> entrée).
