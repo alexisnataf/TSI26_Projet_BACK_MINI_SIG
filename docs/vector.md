@@ -133,8 +133,10 @@ try {
 
 ## Limites actuelles
 
-- Pas de reprojection : les coordonnées restent dans le CRS du fichier. Pour superposer
-  plusieurs couches, elles doivent être dans le même CRS (comparer `crsWkt`).
+- Les couches vectorielles locales dont le SCR est connu sont reprojetées en
+  Lambert-93 (EPSG:2154) au chargement pour l'affichage.
+- Sans SCR déclaré, les coordonnées sont conservées et `crsWkt` est vide.
+  L'alignement de cette couche avec les couches en Lambert-93 ne peut pas être garanti.
 - Valeurs de la table en texte uniquement.
 
 ## Tests

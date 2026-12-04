@@ -4,6 +4,7 @@
 #include "geoback/error.h"
 
 #include <cpl_conv.h>
+#include <cpl_string.h>
 #include <ogrsf_frmts.h>
 
 #include "mapbox/earcut.hpp"
@@ -26,8 +27,34 @@ VectorData VectorLoader::load(const std::string& path, const std::string& layerN
         throw SourceError(layerName.empty() ? "Aucune couche vectorielle : " + path
                                             : "Couche « " + layerName + " » absente de : " + path);
     }
-    // La couche appartient au dataset, qui reste ouvert pendant la lecture.
-    return load(*layer, path);
+    const OGRSpatialReference* source = layer->GetSpatialRef();
+    if (!source) {
+        return load(*layer, path);
+    }
+
+    OGRSpatialReference lambert93;
+    if (lambert93.importFromEPSG(2154) != OGRERR_NONE) {
+        throw SourceError("Impossible de définir le Lambert-93 pour : " + path);
+    }
+    lambert93.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
+    if (source->IsSame(&lambert93)) {
+        return load(*layer, path);
+    }
+
+    // Reprojette les géométries avant le calcul de l'emprise et de l'origine.
+    CPLStringList args;
+    args.AddString("-f");
+    args.AddString("Memory");
+    args.AddString("-t_srs");
+    args.AddString("EPSG:2154");
+    args.AddString(layer->GetName());
+    GDALDatasetUniquePtr projected = translateVectorToMemory(*dataset, args);
+    OGRLayer* projectedLayer = projected ? projected->GetLayer(0) : nullptr;
+    if (!projectedLayer) {
+        throw SourceError("Reprojection en Lambert-93 impossible : " + path + " (" +
+                          lastGdalError("couche illisible") + ")");
+    }
+    return load(*projectedLayer, path);
 }
 
 VectorData VectorLoader::load(OGRLayer& layer, const std::string& sourceName) {
