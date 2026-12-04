@@ -33,6 +33,18 @@ auto img  = w.readRegion(info.extent, 512, 512);     // img.pixels : R,G,B,A ent
 w.exportToFile("carte.png", info.extent, 1024, 1024);
 ```
 
+## Import via LayerManager
+
+```cpp
+auto source = geoback::SourceDescriptor::wmts(url, nomCouche, minX, minY, maxX, maxY);
+auto id = manager.importLayer(source);
+const auto& raster = manager.getRasterData(id);
+```
+
+L'emprise demandée et les coordonnées de sortie sont en EPSG:2154. Pour tester
+ce parcours, lancer le serveur simulé ci-dessous, puis
+`./build/test_wmts_source http://localhost:8089/WMTSCapabilities.xml`.
+
 ## Tester sans internet
 
 ```

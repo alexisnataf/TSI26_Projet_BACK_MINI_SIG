@@ -5,11 +5,11 @@
 
 namespace geoback {
 
-// Un seul type de source dans cette version ; les flux (WFS...) pourront s'ajouter.
 enum class SourceType {
     File,  // fichier vectoriel local (shapefile, GeoPackage...)
     Wfs,   // flux WFS : location = URL du service, layerName = couche
-    Wms    // flux WMS : location = URL du service, layerName = couche (raster)
+    Wms,   // flux WMS : location = URL du service, layerName = couche (raster)
+    Wmts   // flux WMTS : location = URL du GetCapabilities, layerName = couche
 };
 
 // Ce qu'il faut ouvrir. Ne contient JAMAIS de mot de passe :
@@ -37,6 +37,17 @@ struct SourceDescriptor {
         s.bbox[0] = minX; s.bbox[1] = minY; s.bbox[2] = maxX; s.bbox[3] = maxY;
         s.imageWidth = width;
         s.imageHeight = height;
+        return s;
+    }
+
+    // Couche WMTS sur une emprise en Lambert-93. La taille suit les proportions de l'emprise.
+    static SourceDescriptor wmts(const std::string& url, const std::string& layer,
+                                 double minX, double minY, double maxX, double maxY) {
+        SourceDescriptor s;
+        s.type = SourceType::Wmts;
+        s.location = url;
+        s.layerName = layer;
+        s.bbox[0] = minX; s.bbox[1] = minY; s.bbox[2] = maxX; s.bbox[3] = maxY;
         return s;
     }
 

@@ -45,7 +45,7 @@ traitements) seront ajoutées dans une version ultérieure, une fois validées p
 | `AttributeTable` | `attribute_table.h` | `fields`, `rows[i][j]` en texte UTF-8, vide = absent |
 | `VectorData` | `vector_data.h` | `points`, `lines`, `polygons`, `table`, `origin[3]`, `halfWidth`, `halfHeight`, `extent[4]`, `crsWkt` |
 | `RasterData` | `raster_data.h` | `width`, `height`, `pixels` (RGBA, 4 octets par pixel, première ligne = haut de l'image), `extent[4]`, `crsWkt` |
-| `SourceDescriptor` | `source_descriptor.h` | `type` (`File`, `Wfs`, `Wms`), `location`, `layerName`, `bbox[4]` (Lambert-93, flux), `imageWidth`/`imageHeight` (WMS), `options` (réservé) ; `file(path)`, `wfs(url, couche, minX, minY, maxX, maxY)`, `wms(url, couche, minX, minY, maxX, maxY, largeur, hauteur)` |
+| `SourceDescriptor` | `source_descriptor.h` | `type` (`File`, `Wfs`, `Wms`, `Wmts`), `location`, `layerName`, `bbox[4]` (Lambert-93, flux), `imageWidth`/`imageHeight` (WMS), `options` (réservé) ; `file(path)`, `wfs(url, couche, minX, minY, maxX, maxY)`, `wms(url, couche, minX, minY, maxX, maxY, largeur, hauteur)` |
 | `LayerInfo` | `layer_info.h` | `id`, `name`, `kind`, `source`, `crsWkt`, `extent[4]`, `featureCount` |
 | `LayerEvent`, `LayerListener` | `layer_events.h` | `type` (`Added`/`Removed`) + `id` ; `std::function<void(const LayerEvent&)>` |
 
@@ -53,6 +53,11 @@ Coordonnée réelle d'un sommet = sommet + `origin`. Voir `docs/vector.md`.
 
 Les énumérations (`LayerKind`, `SourceType`, `LayerEventType`) recevront de nouvelles
 valeurs dans les versions suivantes : prévoir un cas `default` dans les `switch`.
+
+Pour le WMTS, `SourceDescriptor::wmts(url, couche, minX, minY, maxX, maxY)` prend
+une emprise en EPSG:2154. `importLayer` renvoie un identifiant de couche raster.
+`getRasterData(id)` renvoie les pixels RGBA et la même emprise. Le plus grand
+côté fait 2048 pixels et le rapport largeur/hauteur suit l'emprise.
 
 ## Événements
 

@@ -70,7 +70,7 @@ std::vector<WmtsLayerEntry> listWmtsLayers(const std::string& url) {
     return layers;
 }
 
-WmtsRaster loadWmts(const SourceDescriptor& source) {
+RasterData loadWmts(const SourceDescriptor& source) {
     const double minX = source.bbox[0], minY = source.bbox[1];
     const double maxX = source.bbox[2], maxY = source.bbox[3];
     if (source.location.empty()) throw SourceError("URL du service WMTS vide");
@@ -126,14 +126,14 @@ WmtsRaster loadWmts(const SourceDescriptor& source) {
     }
 
     // 4. Lecture dans un tampon RGBA entrelacé (alpha opaque si la source n'en a pas)
-    WmtsRaster image;
+    RasterData image;
     image.width = outW;
     image.height = outH;
-    image.rgba.assign(static_cast<std::size_t>(outW) * outH * 4, 255);
+    image.pixels.assign(static_cast<std::size_t>(outW) * outH * 4, 255);
     const int bands = std::min(warped->GetRasterCount(), 4);
     int bandMap[4] = {1, 2, 3, 4};
     const CPLErr status = warped->RasterIO(
-        GF_Read, 0, 0, outW, outH, image.rgba.data(), outW, outH, GDT_Byte, bands, bandMap,
+        GF_Read, 0, 0, outW, outH, image.pixels.data(), outW, outH, GDT_Byte, bands, bandMap,
         /*pixelSpace*/ 4, /*lineSpace*/ static_cast<GSpacing>(4) * outW, /*bandSpace*/ 1, nullptr);
     if (status != CE_None) {
         throw SourceError("Lecture des tuiles WMTS impossible (" +

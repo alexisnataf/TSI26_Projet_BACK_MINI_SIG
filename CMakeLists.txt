@@ -43,6 +43,7 @@ if(PROJECT_IS_TOP_LEVEL)
     geoback_internal_test(test_vector_loader)
     geoback_internal_test(test_layer_manager)
     geoback_internal_test(test_vector_exporter)
+    geoback_internal_test(test_wmts_source)  # manuel : serveur simulé ou service WMTS
     geoback_internal_test(test_shapefile)  # manuel : ./test_shapefile fichier.shp [sortie.shp]
     add_test(NAME test_vector_loader COMMAND test_vector_loader)
     add_test(NAME test_layer_manager COMMAND test_layer_manager)
