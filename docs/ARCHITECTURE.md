@@ -41,8 +41,8 @@ Code des camarades, pas encore intégré au `LayerManager` (headers publics hér
 
 | Fichier | Auteur | Intégration prévue |
 |---|---|---|
-| `include/geoback/wfs.hpp`, `src/wfs.cpp` | Ashrafsellak9 | suspendue (flux) |
-| `include/geoback/wms.hpp`, `src/wms.cpp` | Ashrafsellak9 | suspendue (flux) |
+| `include/geoback/wfs.hpp`, `src/wfs.cpp` | Ashrafsellak9 | intégré via `SourceDescriptor::wfs` (`src/sources/wfs_source`) |
+| `include/geoback/wms.hpp`, `src/wms.cpp` | Ashrafsellak9 | intégré via `SourceDescriptor::wms` (`src/sources/wms_source`, couche raster) |
 | `include/geoback/wmts.hpp`, `src/wmts.cpp` | Rihani26 | suspendue (flux) |
 | `src/export_shapefile.*` | TOM77130 | remplacé par `vector/vector_exporter` ; à retirer après accord de l'auteur (utilisé seulement par `test_shapefile`) |
 | `include/geoback/city_building.hpp`, `src/city_building.cpp` | Adnan | phase à décider |
@@ -89,3 +89,5 @@ des polygones.
   `tests/test_public_headers.cpp`, qui ne reçoit que `include/`).
 
 | `src/sources/wfs_source.*` | import WFS : emprise, conversion des courbes, reprojection Lambert-93, puis `VectorLoader` | 2 |
+| `include/geoback/raster_data.h` | données d'une couche raster (pixels RGBA + emprise), commun à WMS, WMTS, GeoTIFF | 2 |
+| `src/sources/wms_source.*` | import WMS : requête GetMap en Lambert-93, lecture RGBA (gris -> RGB) | 2 |

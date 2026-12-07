@@ -20,7 +20,7 @@ std::vector<WmsLayer> getWmsLayers(const std::string& url)
     }
 
     // GDAL gives each WMS layer as a "subdataset"
-    char** subdatasets = dataset->GetMetadata("SUBDATASETS");
+    CSLConstList subdatasets = dataset->GetMetadata("SUBDATASETS");
     int i = 1;
     while (true) {
         std::string key = "SUBDATASET_" + std::to_string(i);
