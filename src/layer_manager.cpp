@@ -20,6 +20,18 @@ std::string displayName(const SourceDescriptor& source) {
     return stem.empty() ? source.location : stem;
 }
 
+// Sorte de géométrie d'après les maillages remplis : c'est exactement ce que le
+// frontend aura à dessiner.
+GeometryType geometryTypeOf(const VectorData& data) {
+    const int kinds = (data.points.empty() ? 0 : 1) + (data.lines.empty() ? 0 : 1) +
+                      (data.polygons.empty() ? 0 : 1);
+    if (kinds == 0) return GeometryType::None;
+    if (kinds > 1) return GeometryType::Mixed;
+    if (!data.points.empty()) return GeometryType::Point;
+    if (!data.lines.empty()) return GeometryType::Line;
+    return GeometryType::Polygon;
+}
+
 }  // namespace
 
 class LayerManager::Impl {
@@ -64,6 +76,7 @@ LayerId LayerManager::importLayer(const SourceDescriptor& source) {
             entry.vector = VectorLoader().load(source.location, source.layerName);
         }
         entry.info.kind = LayerKind::Vector;
+        entry.info.geometryType = geometryTypeOf(entry.vector);
         entry.info.crsWkt = entry.vector.crsWkt;
         for (int i = 0; i < 4; ++i) entry.info.extent[i] = entry.vector.extent[i];
         entry.info.featureCount = entry.vector.table.rows.size();

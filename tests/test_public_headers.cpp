@@ -18,7 +18,10 @@ int main() {
         std::cout << "[ OK ]  SourceError : " << e.what() << '\n';
     }
 
-    const bool ok = manager.listLayers().empty() && events == 0;
+    // Le type de géométrie est utilisable sans GDAL ; None par défaut.
+    const geoback::LayerInfo info;
+    const bool ok = manager.listLayers().empty() && events == 0 &&
+                    info.geometryType == geoback::GeometryType::None;
     std::cout << (ok ? "[ OK ]  aucune trace\n" : "[ÉCHEC] trace laissée\n");
     return ok ? 0 : 1;
 }
