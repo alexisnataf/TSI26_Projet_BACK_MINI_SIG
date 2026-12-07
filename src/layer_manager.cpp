@@ -5,6 +5,7 @@
 #include "registry/layer_registry.h"
 #include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
+#include "LoaderGeoTiff.h"
 
 #include <filesystem>
 #include <utility>
@@ -68,7 +69,13 @@ LayerId LayerManager::importLayer(const SourceDescriptor& source) {
         entry.info.crsWkt = entry.raster.crsWkt;
         for (int i = 0; i < 4; ++i) entry.info.extent[i] = entry.raster.extent[i];
         entry.info.featureCount = 0;
-    } else {
+    } else if (source.type == SourceType::GeoTiffFile){
+        entry.raster = LoaderGeoTiff().load(source.location);
+        entry.info.kind = LayerKind::Raster;
+        entry.info.crsWkt = entry.raster.crsWkt;
+        for (int i = 0; i < 4; ++i) entry.info.extent[i] = entry.raster.extent[i];
+        entry.info.featureCount = 0;
+    }else {
         // Couche vectorielle : fichier ou WFS
         if (source.type == SourceType::Wfs) {
             entry.vector = loadWfs(source);

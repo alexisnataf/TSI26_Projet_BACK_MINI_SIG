@@ -16,6 +16,12 @@ struct RasterData {
     std::vector<unsigned char> pixels;        // width * height * 4 octets
     double extent[4] = {0.0, 0.0, 0.0, 0.0};  // minX, minY, maxX, maxY en coordonnées réelles
     std::string crsWkt;                       // système de référence (WKT), vide si inconnu
+    ///////Ajouts///////
+    int layer_count=0;  // Nombre de bandes dans le raster
+    double x_upper_left; // Coordonnée x du coin supérieur gauche
+    double y_upper_left; // Coordonnée y du coin supérieur gauche
+    double we_resolution; // Résolution west est des pixels du raster
+    double ns_resolution; // Résolution nord sud des pixels du raster
 };
 
 }  // namespace geoback
