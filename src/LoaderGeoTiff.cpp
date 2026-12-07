@@ -20,14 +20,14 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
     GDALAllRegister();
     const GDALAccess eAccess = GA_ReadOnly;
     poDataset = GDALDatasetUniquePtr(GDALDataset::FromHandle(GDALOpen( pszFilename, eAccess)));
-    std::cout<<"Fichier ouvert\n";
+    //std::cout<<"Fichier ouvert\n";
     
 
     //////////////////////Récupère les différents paramètres du fichier//////////////////////
     geoback::RasterData data;
     data.width = poDataset->GetRasterXSize();
     data.height = poDataset->GetRasterYSize();
-    std::cout<<"Taille fichier récupérée\n";
+    //std::cout<<"Taille fichier récupérée\n";
     
 
     if (const OGRSpatialReference* srs = poDataset->GetSpatialRef()) {
@@ -35,9 +35,9 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
         if (srs->exportToWkt(&wkt) == OGRERR_NONE && wkt) data.crsWkt = wkt;
         CPLFree(wkt);
     }
-    std::cout<<"Système de référence en WKT récupérée";
+    //std::cout<<"Système de référence en WKT récupérée";
     data.layer_count=poDataset->GetRasterCount();
-    std::cout<<"Nombre de couche récupéré";
+    //std::cout<<"Nombre de couche récupéré";
 
     double geotransform[6];
     poDataset->GetGeoTransform(geotransform); //Récupération des coordonnées du raster
@@ -47,7 +47,7 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
     data.we_resolution=geotransform[1];
     data.ns_resolution=geotransform[5];
 
-    std::cout<<"Récupération des coordonnées du raster terminée";
+    //std::cout<<"Récupération des coordonnées du raster terminée";
 
     ///////////////////////////Récupération des pixels/////////////////////////////////
 
@@ -87,7 +87,7 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
     //                  0,0); // Normalement 0, servent à controler l'accès aux données du buffer
     // return pafScanline;
     }
-    std::cout<<"Pixels récupérés";
+    //std::cout<<"Pixels récupérés";
     
     
     return data;
