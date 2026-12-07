@@ -3,7 +3,7 @@
 #include "common/gdal_utils.h"
 #include "geoback/error.h"
 
-#include <gdal_utils.h>   // GDALWarp (outil de GDAL, différent de common/gdal_utils.h)
+#include <gdal_utils.h>   // GDALWarp (GDAL's own tool, not common/gdal_utils.h)
 #include <cpl_string.h>
 #include <ogr_spatialref.h>
 
@@ -15,13 +15,11 @@ namespace geoback {
 
 namespace {
 
-constexpr int kMaxSide = 2048;  // plus grand côté de l'image (pixels) : ~16 Mo en RGBA
-
-// "WMTS:<url>,layer=<id>" : syntaxe native du driver WMTS de GDAL.
+// "WMTS:<url>,layer=<id>": native connection syntax of GDAL's WMTS driver.
 GDALDatasetUniquePtr openWmts(const std::string& url, const std::string& layer) {
     ensureGdalRegistered();
     CPLErrorReset();
-    // Un serveur qui ne répond pas ne doit pas bloquer l'application indéfiniment.
+    // An unresponsive server must not block the application forever.
     CPLSetThreadLocalConfigOption("GDAL_HTTP_TIMEOUT", "30");
     std::string connection = "WMTS:" + url;
     if (!layer.empty()) connection += ",layer=" + layer;
@@ -32,15 +30,15 @@ GDALDatasetUniquePtr openWmts(const std::string& url, const std::string& layer) 
 }  // namespace
 
 std::vector<WmtsLayerEntry> listWmtsLayers(const std::string& url) {
-    if (url.empty()) throw SourceError("URL du service WMTS vide");
+    if (url.empty()) throw SourceError("Empty WMTS service URL");
 
     GDALDatasetUniquePtr server = openWmts(url, "");
     if (!server) {
-        throw SourceError("Serveur WMTS inaccessible : " + url + " (" +
-                          lastGdalError("connexion impossible") + ")");
+        throw SourceError("WMTS server unreachable: " + url + " (" +
+                          lastGdalError("connection failed") + ")");
     }
 
-    // Sans couche précisée, GDAL expose chaque couche comme un « sous-jeu de données ».
+    // With no layer chosen, GDAL exposes each layer as a "subdataset".
     std::vector<WmtsLayerEntry> layers;
     CSLConstList subdatasets = server->GetMetadata("SUBDATASETS");
     for (int i = 1;; ++i) {
@@ -49,55 +47,53 @@ std::vector<WmtsLayerEntry> listWmtsLayers(const std::string& url) {
         if (!name) break;
         const char* title = CSLFetchNameValue(subdatasets, (key + "_DESC").c_str());
 
-        // name = WMTS:url,layer=XXX,tilematrixset=YYY,... : on garde XXX
+        // name = WMTS:url,layer=XXX,tilematrixset=YYY,... : we keep XXX
         std::string id;
         CPLStringList tokens(CSLTokenizeString2(name, ",", 0));
         for (int k = 0; k < tokens.Count(); ++k) {
             if (std::string(tokens[k]).rfind("layer=", 0) == 0) id = tokens[k] + 6;
         }
         if (id.empty()) continue;
-        // Une couche apparaît une fois par TileMatrixSet : on ne la garde qu'une fois.
+        // A layer shows up once per TileMatrixSet: keep it only once.
         const bool known = std::any_of(layers.begin(), layers.end(),
                                        [&](const WmtsLayerEntry& l) { return l.id == id; });
         if (!known) layers.push_back({id, title ? title : id});
     }
 
-    // Serveur à une seule couche : pas de sous-jeu de données, GDAL ouvre directement.
+    // Single-layer server: no subdatasets, GDAL opens the layer directly.
     if (layers.empty() && server->GetRasterCount() > 0) {
-        layers.push_back({"", "(couche unique du serveur)"});
+        layers.push_back({"", "(the server's only layer)"});
     }
-    if (layers.empty()) throw SourceError("Aucune couche WMTS dans le GetCapabilities : " + url);
+    if (layers.empty()) throw SourceError("No WMTS layer in the GetCapabilities: " + url);
     return layers;
 }
 
-WmtsRaster loadWmts(const SourceDescriptor& source) {
+RasterData loadWmts(const SourceDescriptor& source) {
     const double minX = source.bbox[0], minY = source.bbox[1];
     const double maxX = source.bbox[2], maxY = source.bbox[3];
-    if (source.location.empty()) throw SourceError("URL du service WMTS vide");
+    if (source.location.empty()) throw SourceError("Empty WMTS service URL");
     if (!(maxX > minX) || !(maxY > minY)) {
-        throw SourceError("Emprise WMTS invalide (min >= max)");
+        throw SourceError("Invalid WMTS extent (min >= max)");
     }
+    if (source.imageWidth <= 0 || source.imageHeight <= 0) {
+        throw SourceError("Invalid WMTS image size");
+    }
+    const int outW = source.imageWidth;
+    const int outH = source.imageHeight;
 
-    // 1. Connexion au serveur
+    // 1. Connect to the server
     GDALDatasetUniquePtr server = openWmts(source.location, source.layerName);
     if (!server) {
-        throw SourceError("Serveur WMTS inaccessible : " + source.location + " (" +
-                          lastGdalError("connexion impossible") + ")");
+        throw SourceError("WMTS server unreachable: " + source.location + " (" +
+                          lastGdalError("connection failed") + ")");
     }
     if (server->GetRasterCount() == 0) {
-        // Plusieurs couches et aucune choisie : GDAL n'expose alors que des sous-jeux de données.
-        throw SourceError("Plusieurs couches sur ce serveur WMTS : préciser layerName");
+        // Several layers and none chosen: GDAL then only exposes subdatasets.
+        throw SourceError("Several layers on this WMTS server: set layerName");
     }
 
-    // 2. Taille de l'image : plus grand côté = kMaxSide, même proportions que l'emprise
-    const double width = maxX - minX, height = maxY - minY;
-    const int outW = width >= height ? kMaxSide
-                                     : std::max(1, static_cast<int>(std::lround(kMaxSide * width / height)));
-    const int outH = width >= height ? std::max(1, static_cast<int>(std::lround(kMaxSide * height / width)))
-                                     : kMaxSide;
-
-    // 3. Reprojection en Lambert-93 sur l'emprise exacte (comme gdalwarp), en mémoire.
-    //    -dstalpha : ce qui est hors de la couche reste transparent.
+    // 2. Reproject to Lambert-93 over the exact extent (like gdalwarp), in memory.
+    //    -dstalpha: whatever lies outside the layer stays transparent.
     CPLStringList args;
     args.AddString("-of");     args.AddString("MEM");
     args.AddString("-t_srs");  args.AddString("EPSG:2154");
@@ -113,7 +109,7 @@ WmtsRaster loadWmts(const SourceDescriptor& source) {
     args.AddString("-dstalpha");
 
     GDALWarpAppOptions* options = GDALWarpAppOptionsNew(args.List(), nullptr);
-    if (!options) throw SourceError("Options de reprojection WMTS invalides");
+    if (!options) throw SourceError("Invalid WMTS reprojection options");
 
     CPLErrorReset();
     GDALDatasetH input = GDALDataset::ToHandle(server.get());
@@ -121,27 +117,26 @@ WmtsRaster loadWmts(const SourceDescriptor& source) {
     GDALWarpAppOptionsFree(options);
     GDALDatasetUniquePtr warped(GDALDataset::FromHandle(output));
     if (!warped) {
-        throw SourceError("Téléchargement WMTS impossible : " + source.location + " (" +
-                          lastGdalError("erreur inconnue") + ")");
+        throw SourceError("WMTS download failed: " + source.location + " (" +
+                          lastGdalError("unknown error") + ")");
     }
 
-    // 4. Lecture dans un tampon RGBA entrelacé (alpha opaque si la source n'en a pas)
-    WmtsRaster image;
+    // 3. Read into an interleaved RGBA buffer (opaque alpha if the source has none)
+    RasterData image;
     image.width = outW;
     image.height = outH;
-    image.rgba.assign(static_cast<std::size_t>(outW) * outH * 4, 255);
+    image.pixels.assign(static_cast<std::size_t>(outW) * outH * 4, 255);
     const int bands = std::min(warped->GetRasterCount(), 4);
     int bandMap[4] = {1, 2, 3, 4};
     const CPLErr status = warped->RasterIO(
-        GF_Read, 0, 0, outW, outH, image.rgba.data(), outW, outH, GDT_Byte, bands, bandMap,
+        GF_Read, 0, 0, outW, outH, image.pixels.data(), outW, outH, GDT_Byte, bands, bandMap,
         /*pixelSpace*/ 4, /*lineSpace*/ static_cast<GSpacing>(4) * outW, /*bandSpace*/ 1, nullptr);
     if (status != CE_None) {
-        throw SourceError("Lecture des tuiles WMTS impossible (" +
-                          lastGdalError("erreur inconnue") + ")");
+        throw SourceError("Could not read the WMTS tiles (" +
+                          lastGdalError("unknown error") + ")");
     }
 
-    image.extent[0] = minX; image.extent[1] = minY;
-    image.extent[2] = maxX; image.extent[3] = maxY;
+    for (int i = 0; i < 4; ++i) image.extent[i] = source.bbox[i];
     OGRSpatialReference lambert93;
     lambert93.importFromEPSG(2154);
     char* wkt = nullptr;

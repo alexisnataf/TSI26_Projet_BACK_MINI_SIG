@@ -1,6 +1,7 @@
 #include "geoback/layer_manager.h"
 #include "sources/wfs_source.h"
 #include "sources/wms_source.h"
+#include "sources/wmts_source.h"
 #include "registry/layer_registry.h"
 #include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
@@ -60,9 +61,9 @@ LayerId LayerManager::importLayer(const SourceDescriptor& source) {
     // Tout est lu AVANT de toucher au registre : un échec ne laisse aucune trace.
     LayerEntry entry;
 
-    if (source.type == SourceType::Wms) {
-        // Couche raster : une image
-        entry.raster = loadWms(source);
+    if (source.type == SourceType::Wms || source.type == SourceType::Wmts) {
+        // Couche raster : une image (WMS et WMTS donnent le même format)
+        entry.raster = source.type == SourceType::Wms ? loadWms(source) : loadWmts(source);
         entry.info.kind = LayerKind::Raster;
         entry.info.crsWkt = entry.raster.crsWkt;
         for (int i = 0; i < 4; ++i) entry.info.extent[i] = entry.raster.extent[i];
