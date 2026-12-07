@@ -7,6 +7,7 @@
 #include "geoback/source_descriptor.h"
 #include "geoback/types.h"
 #include "geoback/vector_data.h"
+#include "geoback/zoneTampon.h"
 
 #include <memory>
 #include <string>

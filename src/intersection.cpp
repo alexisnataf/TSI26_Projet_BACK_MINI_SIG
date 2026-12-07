@@ -1,4 +1,4 @@
-#include "processing/intersection.h"
+#include "../include/geoback/intersection.h"
 
 #include "common/gdal_utils.h"
 #include "geoback/error.h"

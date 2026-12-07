@@ -1,4 +1,4 @@
-#include "processing/zoneTampon.h"
+#include "../include/geoback/zoneTampon.h"
 
 #include "common/gdal_utils.h"
 #include "geoback/error.h"
@@ -7,6 +7,7 @@
 #include <cpl_string.h>
 #include <ogrsf_frmts.h>
 
+#include <cmath>
 #include <filesystem>
 #include <vector>
 
@@ -105,8 +106,11 @@ namespace geoback {
 
     } // namespace
 
-    void ZoneTampon::compute(const SourceDescriptor& input,
-                           const std::string& outPath) {
+    void ZoneTampon::compute(const SourceDescriptor& input, double distance,
+                             const std::string& outPath) {
+        if (!std::isfinite(distance) || distance <= 0.0) {
+            throw Error("La distance de tampon doit être strictement supérieure à 0.");
+        }
         if (fs::path(outPath).extension() != ".shp") {
             throw Error("Le fichier de sortie doit finir par .shp");
         }
@@ -116,11 +120,11 @@ namespace geoback {
             }
         }
 
-        // Lecture des deux couches avec le chargeur existant.
+        // Lecture de la couche avec le chargeur existant.
         const VectorData a = VectorLoader().load(input.location, input.layerName);
 
         try {
-            write(a, outPath);
+            write(a, distance, outPath);
         } catch (...) {  // aucun fichier à moitié écrit
             for (const char* ext : kParts) {
                 std::error_code ignored;
@@ -130,11 +134,7 @@ namespace geoback {
         }
     }
 
-    void ZoneTampon::write(const VectorData a, double distance, const std::string& outPath) {
-        if ( distance <= 0.0) {
-            throw Error ('La distance de tampon doit être strictement supérieure à 0')
-        }
-
+    void ZoneTampon::write(const VectorData& a, double distance, const std::string& outPath) {
         const Geometries geomsA = rebuild(a);
         Geometries buffers(geomsA.size());
         bool hasMultiPolygon = false;
@@ -156,24 +156,35 @@ namespace geoback {
         }
 
         ensureGdalRegistered(); //reconnaissance du format du fichier
-        GDALDriver* driver = GetGDALDriverManager()->GetDriverByName("ESRI Shapefile"); //récupération de ce qui permet d'écrire des shapefiles
-        GDALDatasetUniquePtr out(driver->Create(outPath.c_str(), 0, 0, 0, GDT_Unknown, nullptr)); //gère la mémoire et la fermeture propre d'un jeu de données
-        OGRSpatialReference crs; //gère l'import la conversion et l'export des crs
+        GDALDriver* driver = GetGDALDriverManager()->GetDriverByName("ESRI Shapefile");
+        if (driver == nullptr) {
+            throw Error("Le pilote ESRI Shapefile de GDAL est indisponible.");
+        }
+        GDALDatasetUniquePtr out(
+            driver->Create(outPath.c_str(), 0, 0, 0, GDT_Unknown, nullptr));
+        if (!out) {
+            throw Error("Impossible de créer le shapefile de sortie : " + outPath);
+        }
+
+        OGRSpatialReference crs;
+        if (!a.crsWkt.empty()) {
+            const char* wkt = a.crsWkt.c_str();
+            if (crs.importFromWkt(&wkt) != OGRERR_NONE) {
+                throw Error("Impossible de lire le système de coordonnées de la couche.");
+            }
+        }
         CPLStringList options; //gère le bon encodage des données
         options.SetNameValue("ENCODING", "UTF-8");
         const OGRwkbGeometryType outType = hasMultiPolygon ? wkbMultiPolygon : wkbPolygon; //identifie les types de géométries
         OGRLayer* layer = out->CreateLayer(fs::path(outPath).stem().string().c_str(),
-                                        a.crsWkt.empty() ? nullptr : &srs,
+                                        a.crsWkt.empty() ? nullptr : &crs,
                                         outType,
                                         options.List());
-
-        for (const std::string& name : a.table.fields) {
-            OGRFieldDefn field(name.c_str(), OFTString);
-            field.SetWidth(254);
-            if (layer->CreateField(&field) != OGRERR_NONE) {
-                throw Error("Création de la colonne impossible : " + name);
-            }
+        if (layer == nullptr) {
+            throw Error("Impossible de créer la couche dans le shapefile de sortie.");
         }
+
+        addFields(*layer, a.table, "");
 
         for (std::size_t i = 0; i < buffers.size(); ++i) {
             if (!buffers[i]) continue;
@@ -193,9 +204,10 @@ namespace geoback {
             for (std::size_t col = 0; col < a.table.rows[i].size(); ++col) {
                 feature->SetField(static_cast<int>(col), a.table.rows[i][col].c_str());
             }
-
+            if (layer->CreateFeature(feature.get()) != OGRERR_NONE) {
+                throw Error("Écriture d'une entité impossible dans le shapefile de sortie.");
+            }
         }
     }
 
 } // namespace geoback
-
