@@ -1,6 +1,7 @@
 #include "geoback/layer_manager.h"
 #include "sources/wfs_source.h"
 #include "sources/wms_source.h"
+#include "sources/wmts_source.h"
 #include "registry/layer_registry.h"
 #include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
@@ -18,6 +19,18 @@ std::string displayName(const SourceDescriptor& source) {
     if (!source.layerName.empty()) return source.layerName;
     const std::string stem = std::filesystem::path(source.location).stem().string();
     return stem.empty() ? source.location : stem;
+}
+
+// Sorte de géométrie d'après les maillages remplis : c'est exactement ce que le
+// frontend aura à dessiner.
+GeometryType geometryTypeOf(const VectorData& data) {
+    const int kinds = (data.points.empty() ? 0 : 1) + (data.lines.empty() ? 0 : 1) +
+                      (data.polygons.empty() ? 0 : 1);
+    if (kinds == 0) return GeometryType::None;
+    if (kinds > 1) return GeometryType::Mixed;
+    if (!data.points.empty()) return GeometryType::Point;
+    if (!data.lines.empty()) return GeometryType::Line;
+    return GeometryType::Polygon;
 }
 
 }  // namespace
@@ -49,9 +62,9 @@ LayerId LayerManager::importLayer(const SourceDescriptor& source) {
     // Tout est lu AVANT de toucher au registre : un échec ne laisse aucune trace.
     LayerEntry entry;
 
-    if (source.type == SourceType::Wms) {
-        // Couche raster : une image
-        entry.raster = loadWms(source);
+    if (source.type == SourceType::Wms || source.type == SourceType::Wmts) {
+        // Couche raster : une image (WMS et WMTS donnent le même format)
+        entry.raster = source.type == SourceType::Wms ? loadWms(source) : loadWmts(source);
         entry.info.kind = LayerKind::Raster;
         entry.info.crsWkt = entry.raster.crsWkt;
         for (int i = 0; i < 4; ++i) entry.info.extent[i] = entry.raster.extent[i];
@@ -70,6 +83,7 @@ LayerId LayerManager::importLayer(const SourceDescriptor& source) {
             entry.vector = VectorLoader().load(source.location, source.layerName);
         }
         entry.info.kind = LayerKind::Vector;
+        entry.info.geometryType = geometryTypeOf(entry.vector);
         entry.info.crsWkt = entry.vector.crsWkt;
         for (int i = 0; i < 4; ++i) entry.info.extent[i] = entry.vector.extent[i];
         entry.info.featureCount = entry.vector.table.rows.size();

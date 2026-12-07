@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Faux serveur WMTS local (REST) pour tester sans internet.
+"""Local fake WMTS server (REST) to test without internet.
    python3 tests/mock/mock_wmts_server.py 8089
-   GetCapabilities : http://localhost:8089/WMTSCapabilities.xml
+   GetCapabilities: http://localhost:8089/WMTSCapabilities.xml
 """
 import sys, io, math, zlib, struct
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -11,7 +11,7 @@ RES0 = 2 * ORIGIN / 256
 CAPS = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Capabilities xmlns="http://www.opengis.net/wmts/1.0" xmlns:ows="http://www.opengis.net/ows/1.1" version="1.0.0">
 <Contents>
-<Layer><ows:Title>Couche test</ows:Title><ows:Identifier>test</ows:Identifier>
+<Layer><ows:Title>Test layer</ows:Title><ows:Identifier>test</ows:Identifier>
 <ows:WGS84BoundingBox><ows:LowerCorner>-180 -85</ows:LowerCorner><ows:UpperCorner>180 85</ows:UpperCorner></ows:WGS84BoundingBox>
 <Style isDefault="true"><ows:Identifier>default</ows:Identifier></Style>
 <Format>image/png</Format>
