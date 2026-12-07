@@ -63,7 +63,7 @@ RasterData loadWms(const SourceDescriptor& source) {
         const CPLErr err = dataset->GetRasterBand(band)->RasterIO(
             GF_Read, 0, 0, dataset->GetRasterXSize(), dataset->GetRasterYSize(),
             data.pixels.data() + channel, data.width, data.height,
-            GDT_Byte, 4, static_cast<GSpacing>(data.width) * 4);
+            GDT_Byte, 0, 0);
         if (err != CE_None) {
             throw SourceError("Lecture de l'image WMS impossible : " + source.layerName + " (" +
                               lastGdalError("erreur de téléchargement") + ")");

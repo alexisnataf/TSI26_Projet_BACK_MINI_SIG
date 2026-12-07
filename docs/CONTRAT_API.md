@@ -45,6 +45,8 @@ traitements) seront ajoutées dans une version ultérieure, une fois validées p
 | `AttributeTable` | `attribute_table.h` | `fields`, `rows[i][j]` en texte UTF-8, vide = absent |
 | `VectorData` | `vector_data.h` | `points`, `lines`, `polygons`, `table`, `origin[3]`, `halfWidth`, `halfHeight`, `extent[4]`, `crsWkt` |
 | `RasterData` | `raster_data.h` | `width`, `height`, `pixels` (RGBA, 4 octets par pixel, première ligne = haut de l'image), `extent[4]`, `crsWkt` |
+| `SourceDescriptor` | `source_descriptor.h` | `type` (`File`, `Wfs`, `Wms`, `Wmts`), `location`, `layerName`, `bbox[4]` (Lambert-93, flux), `imageWidth`/`imageHeight` (WMS, WMTS), `options` (réservé) ; `file(path)`, `wfs(url, couche, minX, minY, maxX, maxY)`, `wms(url, couche, minX, minY, maxX, maxY, largeur, hauteur)`, `wmts(url, couche, minX, minY, maxX, maxY, largeur, hauteur)` |
+| `LayerInfo` | `layer_info.h` | `id`, `name`, `kind`, `source`, `crsWkt`, `extent[4]`, `featureCount` |
 | `SourceDescriptor` | `source_descriptor.h` | `type` (`File`, `Wfs`, `Wms`), `location`, `layerName`, `bbox[4]` (Lambert-93, flux), `imageWidth`/`imageHeight` (WMS), `options` (réservé) ; `file(path)`, `wfs(url, couche, minX, minY, maxX, maxY)`, `wms(url, couche, minX, minY, maxX, maxY, largeur, hauteur)` |
 | `GeometryType` | `types.h` | `None`, `Point`, `Line`, `Polygon`, `Mixed` : déduit des maillages remplis (multi-géométries comprises) ; `None` pour un raster |
 | `LayerInfo` | `layer_info.h` | `id`, `name`, `kind`, `geometryType`, `source`, `crsWkt`, `extent[4]`, `featureCount` |
@@ -87,3 +89,4 @@ Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
 | 2026-12-03 | **Supprimé** `geoback/loader_shapefile.h` (`ShapefileLoader`, `ShapeData`). Le chargement passe par `LayerManager::importLayer`. `Mesh` → `mesh.h`, `AttributeTable` → `attribute_table.h`, `ShapeData` → `VectorData` (`vector_data.h`, ajoute `extent[4]`). |
 | 2026-12-03 | **Ajouté** `types.h`, `error.h`, `mesh.h`, `attribute_table.h`, `vector_data.h`, `source_descriptor.h`, `layer_info.h`, `layer_events.h`, `layer_manager.h`. |
 | 2026-12-03 | `earcut.hpp` n'est plus exporté (`include/mapbox/` → `third_party/mapbox/`, privé). |
+| 2026-12-07 | **Ajouté** `SourceType::Wmts` et `SourceDescriptor::wmts(...)` : une couche WMTS est une couche raster (`RasterData`), comme le WMS. |
