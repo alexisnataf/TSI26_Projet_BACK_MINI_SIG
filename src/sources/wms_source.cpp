@@ -43,7 +43,7 @@ RasterData loadWms(const SourceDescriptor& source) {
     RasterData data;
     data.width = source.imageWidth;
     data.height = source.imageHeight;
-    data.pixels.assign(static_cast<std::size_t>(data.width) * data.height * 4, 255);  // alpha = 255
+    //data.pixels.assign(static_cast<std::size_t>(data.width) * data.height * 4, 255);  // alpha = 255
     for (int i = 0; i < 4; ++i) data.extent[i] = source.bbox[i];
 
     // Système de référence de l'image
@@ -55,20 +55,43 @@ RasterData loadWms(const SourceDescriptor& source) {
 
     // Lecture des bandes (R, G, B, éventuellement A), redimensionnées à la taille demandée.
     // Une image en niveaux de gris (1 bande) est recopiée dans R, G et B.
-    for (int channel = 0; channel < 4; ++channel) {
-        int band = channel + 1;
-        if (bandCount == 1 && channel < 3) band = 1;  // gris -> R, G, B
-        if (band > bandCount) continue;               // pas d'alpha : reste à 255
+    GDALRasterBand *poBand;
+    for (int band=1;band<data.layer_count+1;band++){
+        std::vector<float> bande(data.width*data.height);
 
-        const CPLErr err = dataset->GetRasterBand(band)->RasterIO(
-            GF_Read, 0, 0, dataset->GetRasterXSize(), dataset->GetRasterYSize(),
-            data.pixels.data() + channel, data.width, data.height,
-            GDT_Byte, 0, 0);
-        if (err != CE_None) {
+        poBand = dataset->GetRasterBand(band);
+        GDALDataType datatype = poBand->GetRasterDataType();
+        const CPLErr err = poBand->RasterIO(
+            GF_Read,
+            0, 0,
+            data.width, data.height,
+            &bande,
+            data.width, data.height,
+            datatype,
+            0, 0);
+        data.pixels.push_back(bande);
+    if (err != CE_None) {
             throw SourceError("Lecture de l'image WMS impossible : " + source.layerName + " (" +
                               lastGdalError("erreur de téléchargement") + ")");
         }
     }
+    
+    
+    
+    // for (int channel = 0; channel < 4; ++channel) {
+    //     int band = channel + 1;
+    //     if (bandCount == 1 && channel < 3) band = 1;  // gris -> R, G, B
+    //     if (band > bandCount) continue;               // pas d'alpha : reste à 255
+
+    //     const CPLErr err = dataset->GetRasterBand(band)->RasterIO(
+    //         GF_Read, 0, 0, dataset->GetRasterXSize(), dataset->GetRasterYSize(),
+    //         data.pixels.data() + channel, data.width, data.height,
+    //         GDT_Byte, 0, 0);
+    //     if (err != CE_None) {
+    //         throw SourceError("Lecture de l'image WMS impossible : " + source.layerName + " (" +
+    //                           lastGdalError("erreur de téléchargement") + ")");
+    //     }
+    // }
     return data;
 }
 

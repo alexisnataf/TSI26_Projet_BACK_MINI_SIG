@@ -125,16 +125,34 @@ RasterData loadWmts(const SourceDescriptor& source) {
     RasterData image;
     image.width = outW;
     image.height = outH;
-    image.pixels.assign(static_cast<std::size_t>(outW) * outH * 4, 255);
-    const int bands = std::min(warped->GetRasterCount(), 4);
-    int bandMap[4] = {1, 2, 3, 4};
-    const CPLErr status = warped->RasterIO(
-        GF_Read, 0, 0, outW, outH, image.pixels.data(), outW, outH, GDT_Byte, bands, bandMap,
-        /*pixelSpace*/ 4, /*lineSpace*/ static_cast<GSpacing>(4) * outW, /*bandSpace*/ 1, nullptr);
-    if (status != CE_None) {
-        throw SourceError("Could not read the WMTS tiles (" +
-                          lastGdalError("unknown error") + ")");
-    }
+    //image.pixels.assign(static_cast<std::size_t>(outW) * outH * 4, 255);
+
+
+    GDALRasterBand *poBand;
+    for (int band=1;band<image.layer_count+1;band++){
+        std::vector<float> bande(image.width*image.height);
+
+        poBand = warped->GetRasterBand(band);
+        GDALDataType datatype = poBand->GetRasterDataType();
+        const CPLErr err = poBand->RasterIO(
+            GF_Read,
+            0, 0,
+            image.width, image.height,
+            &bande,
+            image.width, image.height,
+            datatype,
+            0, 0);
+        image.pixels.push_back(bande);
+
+    // const int bands = std::min(warped->GetRasterCount(), 4);
+    // int bandMap[4] = {1, 2, 3, 4};
+    // const CPLErr status = warped->RasterIO(
+    //     GF_Read, 0, 0, outW, outH, image.pixels.data(), outW, outH, GDT_Byte, bands, bandMap,
+    //     /*pixelSpace*/ 4, /*lineSpace*/ static_cast<GSpacing>(4) * outW, /*bandSpace*/ 1, nullptr);
+    // if (status != CE_None) {
+    //     throw SourceError("Could not read the WMTS tiles (" +
+    //                       lastGdalError("unknown error") + ")");
+    // }
 
     for (int i = 0; i < 4; ++i) image.extent[i] = source.bbox[i];
     OGRSpatialReference lambert93;
@@ -145,4 +163,5 @@ RasterData loadWmts(const SourceDescriptor& source) {
     return image;
 }
 
-}  // namespace geoback
+} 
+} // namespace geoback
