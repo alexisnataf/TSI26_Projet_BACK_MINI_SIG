@@ -9,14 +9,14 @@
 
 
 
-void LoaderGeoTiff(){
-}
+
 
 geoback::RasterData LoaderGeoTiff::load(std::string file_path){
     /////////////////Opening the file/////////////////////
 
     const char* pszFilename = file_path.c_str();
     GDALDatasetUniquePtr poDataset;
+    //geoback::ensureGdalRegistered();
     GDALAllRegister();
     const GDALAccess eAccess = GA_ReadOnly;
     poDataset = GDALDatasetUniquePtr(GDALDataset::FromHandle(GDALOpen( pszFilename, eAccess)));
@@ -69,8 +69,8 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
             GDT_Byte,
             data.layer_count, static_cast<GSpacing>(data.width) * data.layer_count);
         if (err != CE_None) {
-            throw geoback::SourceError("Lecture de l'image impossible : " + file_path + " (" +
-                              geoback::lastGdalError("erreur de chargement") + ")");
+            //throw geoback::SourceError("Lecture de l'image impossible : " + file_path + " (" +
+            //                  geoback::lastGdalError("erreur de chargement") + ")");
         }
     //     poBand->RasterIO(GF_Read, //Mode lecture ou écriture
     //                  0,0, // Offset en X et en Y pour le début de la lecture
