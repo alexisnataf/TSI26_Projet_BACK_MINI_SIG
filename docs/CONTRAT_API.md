@@ -46,7 +46,8 @@ traitements) seront ajoutées dans une version ultérieure, une fois validées p
 | `VectorData` | `vector_data.h` | `points`, `lines`, `polygons`, `table`, `origin[3]`, `halfWidth`, `halfHeight`, `extent[4]`, `crsWkt` |
 | `RasterData` | `raster_data.h` | `width`, `height`, `pixels` (RGBA, 4 octets par pixel, première ligne = haut de l'image), `extent[4]`, `crsWkt` |
 | `SourceDescriptor` | `source_descriptor.h` | `type` (`File`, `Wfs`, `Wms`), `location`, `layerName`, `bbox[4]` (Lambert-93, flux), `imageWidth`/`imageHeight` (WMS), `options` (réservé) ; `file(path)`, `wfs(url, couche, minX, minY, maxX, maxY)`, `wms(url, couche, minX, minY, maxX, maxY, largeur, hauteur)` |
-| `LayerInfo` | `layer_info.h` | `id`, `name`, `kind`, `source`, `crsWkt`, `extent[4]`, `featureCount` |
+| `GeometryType` | `types.h` | `None`, `Point`, `Line`, `Polygon`, `Mixed` : déduit des maillages remplis (multi-géométries comprises) ; `None` pour un raster |
+| `LayerInfo` | `layer_info.h` | `id`, `name`, `kind`, `geometryType`, `source`, `crsWkt`, `extent[4]`, `featureCount` |
 | `LayerEvent`, `LayerListener` | `layer_events.h` | `type` (`Added`/`Removed`) + `id` ; `std::function<void(const LayerEvent&)>` |
 
 Coordonnée réelle d'un sommet = sommet + `origin`. Voir `docs/vector.md`.
@@ -81,6 +82,7 @@ Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
 
 | Date | Changement |
 |---|---|
+| 2026-12-07 | **Ajouté** `GeometryType` (`types.h`) et le champ `LayerInfo::geometryType` (valeur par défaut `None`). Ajout seul : le code existant du front compile sans changement. |
 | 2026-12-04 | **Ajouté** `LayerKind::Raster`, `RasterData` (`raster_data.h`), `SourceType::Wms`, `SourceDescriptor::wms(...)`, `imageWidth`/`imageHeight`, `LayerManager::getRasterData(id)`. `exportLayer` lance `ExportError` sur une couche raster. |
 | 2026-12-03 | **Supprimé** `geoback/loader_shapefile.h` (`ShapefileLoader`, `ShapeData`). Le chargement passe par `LayerManager::importLayer`. `Mesh` → `mesh.h`, `AttributeTable` → `attribute_table.h`, `ShapeData` → `VectorData` (`vector_data.h`, ajoute `extent[4]`). |
 | 2026-12-03 | **Ajouté** `types.h`, `error.h`, `mesh.h`, `attribute_table.h`, `vector_data.h`, `source_descriptor.h`, `layer_info.h`, `layer_events.h`, `layer_manager.h`. |

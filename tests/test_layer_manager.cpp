@@ -43,6 +43,9 @@ int main() {
     const LayerInfo info = manager.getLayerInfo(polygons);
     CHECK(info.name == "polygons");
     CHECK(info.kind == LayerKind::Vector);
+    CHECK(info.geometryType == GeometryType::Polygon);
+    CHECK(manager.getLayerInfo(lines).geometryType == GeometryType::Line);
+    CHECK(layers[1].geometryType == GeometryType::Line);  // aussi dans listLayers
     CHECK(info.featureCount == 2);
     CHECK(info.source.type == SourceType::File && info.source.location == files.polygons);
     CHECK(near(info.extent[0], 650000.0) && near(info.extent[2], 650500.0));
@@ -85,6 +88,15 @@ int main() {
     CHECK(points == 3);  // les échecs n'ont pas consommé d'id, et 1 (supprimé) n'est pas réutilisé
     CHECK(manager.listLayers().size() == 2);
     CHECK(manager.getLayerInfo(points).name == "points");
+    CHECK(manager.getLayerInfo(points).geometryType == GeometryType::Point);  // multipoint compris
+
+    std::cout << "--- Type de géométrie mélangé ---\n";
+    // CSV ouvert directement par GDAL : un point et une ligne dans la même couche.
+    const LayerId mixed = manager.importLayer(dataPath("mixed.csv"));
+    CHECK(manager.getLayerInfo(mixed).geometryType == GeometryType::Mixed);
+    CHECK(!manager.getVectorData(mixed).points.empty() && !manager.getVectorData(mixed).lines.empty());
+    manager.removeLayer(mixed);
+    events.resize(4);  // retire Added et Removed de cette couche pour la suite
 
     std::cout << "--- Ordre complet des événements ---\n";
     CHECK(events.size() == 4);
