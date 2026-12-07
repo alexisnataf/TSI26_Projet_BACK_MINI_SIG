@@ -16,4 +16,5 @@ ogr2ogr -f "ESRI Shapefile" -a_srs EPSG:2154 -oo KEEP_GEOM_COLUMNS=NO \
 | `points.csv` | 1 point + 1 multipoint (2 parties), une valeur vide |
 | `lines.csv` | 1 ligne de 3 points + 1 multiligne (2 + 3 points) |
 | `polygons.csv` | 1 carré avec un trou + 1 multipolygone (triangle + carré) |
+| `mixed.csv` | 1 point + 1 ligne dans la même couche (lu directement, sans conversion) |
 | `empty.csv` | aucun objet (cas d'erreur « couche vide ») |

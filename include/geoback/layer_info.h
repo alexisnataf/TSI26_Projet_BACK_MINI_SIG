@@ -13,6 +13,7 @@ struct LayerInfo {
     LayerId id = InvalidLayerId;
     std::string name;          // nom affiché (nom du fichier sans extension, ou de la couche)
     LayerKind kind = LayerKind::Vector;
+    GeometryType geometryType = GeometryType::None;  // Point, Line, Polygon, Mixed ; None si raster
     SourceDescriptor source;   // d'où vient la couche
     std::string crsWkt;        // système de référence (WKT), vide si inconnu
     double extent[4] = {0.0, 0.0, 0.0, 0.0};  // minX, minY, maxX, maxY
