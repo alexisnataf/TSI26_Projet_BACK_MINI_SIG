@@ -4,7 +4,7 @@
 
 class LoaderGeoTiff{
 public:
-    RasterData load(std::string file_path);
+    geoback::RasterData load(std::string file_path);
     int GetWidth();
     int GetHeight();
     int GetLayerCount();
