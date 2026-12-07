@@ -44,11 +44,8 @@ if(PROJECT_IS_TOP_LEVEL)
     geoback_internal_test(test_layer_manager)
     geoback_internal_test(test_vector_exporter)
     geoback_internal_test(test_shapefile)  # manuel : ./test_shapefile fichier.shp [sortie.shp]
-<<<<<<< HEAD
     geoback_internal_test (test_intersection)
-=======
     geoback_internal_test(test_wmts_source)  # manuel : demande un serveur, voir tests/mock/mock_wmts_server.py
->>>>>>> b646cfe54613d4454f809a24df3a63d767bb3d9c
     add_test(NAME test_vector_loader COMMAND test_vector_loader)
     add_test(NAME test_layer_manager COMMAND test_layer_manager)
     add_test(NAME test_vector_exporter COMMAND test_vector_exporter)

@@ -5,11 +5,8 @@
 #include "registry/layer_registry.h"
 #include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
-<<<<<<< HEAD
 #include "geoback/intersection.h"
-=======
 #include "LoaderGeoTiff.h"
->>>>>>> b646cfe54613d4454f809a24df3a63d767bb3d9c
 
 #include <filesystem>
 #include <utility>
