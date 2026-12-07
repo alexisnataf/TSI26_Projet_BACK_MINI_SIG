@@ -50,7 +50,7 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
 
 
 
-    GDALDataType datatype = poBand->GetRasterDataType();
+   
 
 
 
@@ -59,13 +59,15 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
 
 
     for (int band=1;band<data.layer_count+1;band++){
-        const CPLErr err = poDataset->GetRasterBand(band)->RasterIO(
+        poBand = poDataset->GetRasterBand(band);
+        GDALDataType datatype = poBand->GetRasterDataType();
+        const CPLErr err = poBand->RasterIO(
             GF_Read,
             0, 0,
             data.width, data.height,
             data.pixels.data() + band,
             data.width, data.height,
-            GDT_Byte,
+            datatype,
             data.layer_count, static_cast<GSpacing>(data.width) * data.layer_count);
         // Vérifie si le fichier a pu s'ouvrir, comme pour la ligne au début à décommenter si arriver à importer la fonction depuis gdal_utils.h
         // if (err != CE_None) { 

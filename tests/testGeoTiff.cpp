@@ -16,15 +16,16 @@ int main()
     std::cout<<"La résolution west-est d'un pixel est : "<<raster.we_resolution<<"\n";// Résolution west-est d'un pixel
     std::cout<<"La coordonnée y du pixel haut gauche est : "<<raster.y_upper_left<<"\n";// Coordonnée y du pixel haut gauche
     std::cout<<"La résolution nord-sud d'un pixel est : "<<raster.ns_resolution<<"\n";// Résolution nord-sud d'un pixel
-    //int zero=0;
-    //int non_zero=0;
-    //int x = raster.width;
-    //int y = raster.height;
-    //for (int i=0;i<x*y;i++){
-    //          if(*(buffer+i)){zero+=1;}
-    //          else{non_zero+=1;}
-    //      }
-    //      std::cout<<"Il y a "<<zero<<" zeros et "<<non_zero<<" non zeros dans pafScanline\n";
+    int zero=0;
+    int non_zero=0;
+    int x = raster.width;
+    int y = raster.height;
+    for (int band=1;band<=raster.layer_count;band++){
+    for (int i=0;i<x*y;i++){
+              if(raster.pixels[i]==0){zero+=1;}
+              else{non_zero+=1;}
+          }
+          std::cout<<"Il y a "<<zero<<" zeros et "<<non_zero<<" non zeros dans la bande "<<band<<"\n";}
 
     return 0;
 }
