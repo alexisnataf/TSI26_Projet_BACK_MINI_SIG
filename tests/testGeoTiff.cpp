@@ -25,7 +25,9 @@ int main()
               if(raster.pixels[band][i]==0){zero+=1;}
               else{non_zero+=1;}
           }
-          std::cout<<"Il y a "<<zero<<" zeros et "<<non_zero<<" non zeros dans la bande "<<band<<"\n";}
+          std::cout<<"Il y a "<<zero<<" zeros et "<<non_zero<<" non zeros dans la bande "<<band<<"\n";
+        zero=0;
+        non_zero=0;}
 
     return 0;
 }
