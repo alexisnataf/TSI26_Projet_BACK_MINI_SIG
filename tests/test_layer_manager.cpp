@@ -34,6 +34,11 @@ int main() {
     const LayerId lines = manager.importLayer(SourceDescriptor::file(files.lines));
     std::cout<<  "--- Import d'une couche raster ---\n";
     const LayerId flood = manager.importLayer(SourceDescriptor::GeoTiffFile("/home/formation/Documents/projet_decembre/TSI26_Projet_BACK_MINI_SIG/data/flood.tif")); // Pour l'instant path en brut à modifier à la main si change de machine
+    const RasterData& data_flood = manager.getRasterData(flood);
+    CHECK(data_flood.layer_count==2);
+    CHECK(data_flood.height==193);
+    
+    
     CHECK(polygons == 1 && lines == 2);
     CHECK(flood==3);
     CHECK(events.size() == 3);

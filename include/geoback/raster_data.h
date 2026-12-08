@@ -13,7 +13,7 @@ namespace geoback {
 struct RasterData {
     int width = 0;
     int height = 0;
-    std::vector<unsigned char> pixels;        // width * height * 4 octets
+    std::vector<std::vector<float>> pixels;        // width * height * 4 octets
     double extent[4] = {0.0, 0.0, 0.0, 0.0};  // minX, minY, maxX, maxY en coordonnées réelles
     std::string crsWkt;                       // système de référence (WKT), vide si inconnu
     ///////Ajouts///////
