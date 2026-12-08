@@ -20,7 +20,8 @@ int main()
     int non_zero=0;
     int x = raster.width;
     int y = raster.height;
-    for (int band=1;band<=raster.layer_count;band++){
+    std::cout<<"Il y a "<<raster.pixels.size()<<" éléments dans le vecteur des pixels\n";
+    for (int band=0;band<raster.layer_count;band++){
     for (int i=0;i<x*y;i++){
               if(raster.pixels[band][i]==0){zero+=1;}
               else{non_zero+=1;}

@@ -130,19 +130,18 @@ RasterData loadWmts(const SourceDescriptor& source) {
 
     GDALRasterBand *poBand;
     for (int band=1;band<image.layer_count+1;band++){
-        std::vector<float> bande(image.width*image.height);
-
+        image.pixels.push_back({});
+        image.pixels[band-1].assign(static_cast<std::size_t>(image.width) * image.height ,255);
         poBand = warped->GetRasterBand(band);
         GDALDataType datatype = poBand->GetRasterDataType();
         const CPLErr err = poBand->RasterIO(
             GF_Read,
             0, 0,
             image.width, image.height,
-            &bande,
+            image.pixels[band-1].data(),
             image.width, image.height,
             datatype,
             0, 0);
-        image.pixels.push_back(bande);
 
     // const int bands = std::min(warped->GetRasterCount(), 4);
     // int bandMap[4] = {1, 2, 3, 4};

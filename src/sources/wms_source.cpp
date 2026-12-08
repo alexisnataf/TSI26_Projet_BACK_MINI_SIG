@@ -57,19 +57,18 @@ RasterData loadWms(const SourceDescriptor& source) {
     // Une image en niveaux de gris (1 bande) est recopiée dans R, G et B.
     GDALRasterBand *poBand;
     for (int band=1;band<data.layer_count+1;band++){
-        std::vector<float> bande(data.width*data.height);
-
+        data.pixels.push_back({});
+        data.pixels[band-1].assign(static_cast<std::size_t>(data.width) * data.height ,255);
         poBand = dataset->GetRasterBand(band);
         GDALDataType datatype = poBand->GetRasterDataType();
         const CPLErr err = poBand->RasterIO(
             GF_Read,
             0, 0,
             data.width, data.height,
-            &bande,
+            data.pixels[band-1].data(),
             data.width, data.height,
             datatype,
             0, 0);
-        data.pixels.push_back(bande);
     if (err != CE_None) {
             throw SourceError("Lecture de l'image WMS impossible : " + source.layerName + " (" +
                               lastGdalError("erreur de téléchargement") + ")");
