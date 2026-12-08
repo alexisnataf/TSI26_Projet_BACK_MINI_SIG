@@ -134,4 +134,17 @@ const RasterData& LayerManager::getRasterData(LayerId id) const {
     return entry.raster;
 }
 
+LayerId LayerManager::intersectLayers(LayerId inputId, LayerId maskId,
+                                      const std::string& outPath) {
+    const LayerInfo input = getLayerInfo(inputId);  // LayerNotFound si inconnu
+    const LayerInfo mask = getLayerInfo(maskId);
+    for (const LayerInfo* info : {&input, &mask}) {
+        if (info->kind != LayerKind::Vector || info->source.type != SourceType::File) {
+            throw Error("Intersection : seules les couches vectorielles issues d'un fichier sont gérées");
+        }
+    }
+    Intersection().compute(input.source, mask.source, outPath);
+    return importLayer(outPath);  // le résultat devient une couche, événement Added
+}
+
 }  // namespace geoback
