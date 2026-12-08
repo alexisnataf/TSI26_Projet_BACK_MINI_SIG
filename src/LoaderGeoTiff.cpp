@@ -46,29 +46,23 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
 
     ///////////////////////////Récupération des pixels/////////////////////////////////
 
+    
+
+
     GDALRasterBand *poBand;
-
-
-
-   
-
-
-
-    data.pixels.assign(static_cast<std::size_t>(data.width) * data.height * data.layer_count,255);
-
-
-
     for (int band=1;band<data.layer_count+1;band++){
+        data.pixels.push_back({});
+        data.pixels[band-1].assign(static_cast<std::size_t>(data.width) * data.height ,255);
         poBand = poDataset->GetRasterBand(band);
         GDALDataType datatype = poBand->GetRasterDataType();
         const CPLErr err = poBand->RasterIO(
             GF_Read,
             0, 0,
             data.width, data.height,
-            data.pixels.data() + band,
+            data.pixels[band-1].data(),
             data.width, data.height,
             datatype,
-            data.layer_count, static_cast<GSpacing>(data.width) * data.layer_count);
+            0, 0);
         // Vérifie si le fichier a pu s'ouvrir, comme pour la ligne au début à décommenter si arriver à importer la fonction depuis gdal_utils.h
         // if (err != CE_None) { 
         //     throw geoback::SourceError("Lecture de l'image impossible : " + file_path + " (" +
