@@ -32,13 +32,23 @@ int main() {
     std::cout << "--- Import de deux couches ---\n";
     const LayerId polygons = manager.importLayer(files.polygons);
     const LayerId lines = manager.importLayer(SourceDescriptor::file(files.lines));
+    std::cout<<  "--- Import d'une couche raster ---\n";
+    const LayerId flood = manager.importLayer(SourceDescriptor::GeoTiffFile("/home/formation/Documents/projet_decembre/TSI26_Projet_BACK_MINI_SIG/data/flood.tif")); // Pour l'instant path en brut à modifier à la main si change de machine
+    const RasterData& data_flood = manager.getRasterData(flood);
+    CHECK(data_flood.layer_count==2);
+    CHECK(data_flood.height==193);
+    
+    
     CHECK(polygons == 1 && lines == 2);
-    CHECK(events.size() == 2);
+    CHECK(flood==3);
+    CHECK(events.size() == 3);
     CHECK(events[0].type == LayerEventType::Added && events[0].id == polygons);
     CHECK(events[1].type == LayerEventType::Added && events[1].id == lines);
+    CHECK(events[2].type == LayerEventType::Added && events[2].id == flood);
+
 
     const auto layers = manager.listLayers();
-    CHECK(layers.size() == 2 && layers[0].id == polygons && layers[1].id == lines);
+    CHECK(layers.size() == 3 && layers[0].id == polygons && layers[1].id == lines && layers[2].id == flood);
 
     const LayerInfo info = manager.getLayerInfo(polygons);
     CHECK(info.name == "polygons");
@@ -58,10 +68,10 @@ int main() {
     std::cout << "--- Suppression ---\n";
     const VectorData& linesData = manager.getVectorData(lines);
     manager.removeLayer(polygons);
-    CHECK(events.size() == 3);
-    CHECK(events[2].type == LayerEventType::Removed && events[2].id == polygons);
+    CHECK(events.size() == 4);
+    CHECK(events[3].type == LayerEventType::Removed && events[3].id == polygons);
     CHECK(removedAfterDelete);
-    CHECK(manager.listLayers().size() == 1);
+    CHECK(manager.listLayers().size() == 2);
     CHECK(linesData.lines.indices.size() == 5 * 2);  // la référence vers l'autre couche reste valide
 
     std::cout << "--- Identifiant supprimé introuvable ---\n";
@@ -70,7 +80,7 @@ int main() {
     CHECK_THROWS(manager.removeLayer(polygons), LayerNotFound);
     CHECK_THROWS(manager.getLayerInfo(InvalidLayerId), LayerNotFound);
     CHECK_THROWS(manager.getLayerInfo(999), LayerNotFound);
-    CHECK(events.size() == 3);  // un removeLayer raté n'émet rien
+    CHECK(events.size() == 4);  // un removeLayer raté n'émet rien
 
     std::cout << "--- Imports ratés sans trace ---\n";
     CHECK_THROWS(manager.importLayer(dir.file("absent.shp")), SourceError);
@@ -80,13 +90,13 @@ int main() {
     missingLayer.layerName = "couche_absente";
     CHECK_THROWS(manager.importLayer(missingLayer), SourceError);
     CHECK_THROWS(manager.importLayer(dir.file("absent.shp")), Error);  // attrapable par la base
-    CHECK(events.size() == 3);                 // aucun événement
-    CHECK(manager.listLayers().size() == 1);   // aucune couche ajoutée
+    CHECK(events.size() == 4);                 // aucun événement
+    CHECK(manager.listLayers().size() == 2);   // aucune couche ajoutée
 
     std::cout << "--- Les identifiants ne sont ni consommés ni réutilisés ---\n";
     const LayerId points = manager.importLayer(files.points);
-    CHECK(points == 3);  // les échecs n'ont pas consommé d'id, et 1 (supprimé) n'est pas réutilisé
-    CHECK(manager.listLayers().size() == 2);
+    CHECK(points == 4);  // les échecs n'ont pas consommé d'id, et 1 (supprimé) n'est pas réutilisé
+    CHECK(manager.listLayers().size() == 3);
     CHECK(manager.getLayerInfo(points).name == "points");
     CHECK(manager.getLayerInfo(points).geometryType == GeometryType::Point);  // multipoint compris
 
@@ -99,13 +109,13 @@ int main() {
     events.resize(4);  // retire Added et Removed de cette couche pour la suite
 
     std::cout << "--- Ordre complet des événements ---\n";
-    CHECK(events.size() == 4);
-    CHECK(events[3].type == LayerEventType::Added && events[3].id == points);
+    CHECK(events.size() == 5);
+    CHECK(events[4].type == LayerEventType::Added && events[4].id == points);
 
     std::cout << "--- Export ---\n";
     const std::string exported = dir.file("export_points.shp");
     manager.exportLayer(points, exported);
-    CHECK(events.size() == 4);  // l'export n'émet aucun événement
+    CHECK(events.size() == 5);  // l'export n'émet aucun événement
     const LayerId reimported = manager.importLayer(exported);
     CHECK(manager.getVectorData(reimported).table.rows == manager.getVectorData(points).table.rows);
     CHECK(manager.getVectorData(reimported).points.indices.size() == 3);

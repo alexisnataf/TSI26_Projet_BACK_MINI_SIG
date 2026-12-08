@@ -44,7 +44,9 @@ traitements) seront ajoutées dans une version ultérieure, une fois validées p
 | `Mesh` | `mesh.h` | `vertices` (x,y,z float), `indices` (uint32), `featureIds` (un par sommet) |
 | `AttributeTable` | `attribute_table.h` | `fields`, `rows[i][j]` en texte UTF-8, vide = absent |
 | `VectorData` | `vector_data.h` | `points`, `lines`, `polygons`, `table`, `origin[3]`, `halfWidth`, `halfHeight`, `extent[4]`, `crsWkt` |
-| `RasterData` | `raster_data.h` | `width`, `height`, `pixels` (RGBA, 4 octets par pixel, première ligne = haut de l'image), `extent[4]`, `crsWkt` |
+| `RasterData` | `raster_data.h` | `width`, `height`,`layer_count` (nombre de bandes de l'image), `pixels` (vector de layer_count éléments float* remplis avec les pixels, un élément par bande de l'image), `extent[4]`, `crsWkt`,`x_upper_left` , `y_upper_left` (cordonnées x,y du pixel supérieur gauche de l'image dans le système de coordonnées de l'image),`we_resolution`,`ns_resolution`(résolution ouest-est et nord-sud des pixels de l'image) |
+| `SourceDescriptor` | `source_descriptor.h` | `type` (`File`, `Wfs`, `Wms`, `Wmts`, `GeoTiffFile`), `location`, `layerName`, `bbox[4]` (Lambert-93, flux), `imageWidth`/`imageHeight` (WMS, WMTS), `options` (réservé) ; `file(path)`, `wfs(url, couche, minX, minY, maxX, maxY)`, `wms(url, couche, minX, minY, maxX, maxY, largeur, hauteur)`, `wmts(url, couche, minX, minY, maxX, maxY, largeur, hauteur)` |
+| `LayerInfo` | `layer_info.h` | `id`, `name`, `kind`, `source`, `crsWkt`, `extent[4]`, `featureCount` |
 | `SourceDescriptor` | `source_descriptor.h` | `type` (`File`, `Wfs`, `Wms`), `location`, `layerName`, `bbox[4]` (Lambert-93, flux), `imageWidth`/`imageHeight` (WMS), `options` (réservé) ; `file(path)`, `wfs(url, couche, minX, minY, maxX, maxY)`, `wms(url, couche, minX, minY, maxX, maxY, largeur, hauteur)` |
 | `GeometryType` | `types.h` | `None`, `Point`, `Line`, `Polygon`, `Mixed` : déduit des maillages remplis (multi-géométries comprises) ; `None` pour un raster |
 | `LayerInfo` | `layer_info.h` | `id`, `name`, `kind`, `geometryType`, `source`, `crsWkt`, `extent[4]`, `featureCount` |
@@ -82,8 +84,10 @@ Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
 
 | Date | Changement |
 |---|---|
+| 2026-12-08| **Modifié** `RasterData`, modification du contenu de `pixels` et ajout de `layer_count`,`x_upper_left`, `y_upper_left`,`we_resolution`,`ns_resolution`, **Ajouté** `GeoTiffFile` dans `SourceDescriptor type` |
 | 2026-12-07 | **Ajouté** `GeometryType` (`types.h`) et le champ `LayerInfo::geometryType` (valeur par défaut `None`). Ajout seul : le code existant du front compile sans changement. |
 | 2026-12-04 | **Ajouté** `LayerKind::Raster`, `RasterData` (`raster_data.h`), `SourceType::Wms`, `SourceDescriptor::wms(...)`, `imageWidth`/`imageHeight`, `LayerManager::getRasterData(id)`. `exportLayer` lance `ExportError` sur une couche raster. |
 | 2026-12-03 | **Supprimé** `geoback/loader_shapefile.h` (`ShapefileLoader`, `ShapeData`). Le chargement passe par `LayerManager::importLayer`. `Mesh` → `mesh.h`, `AttributeTable` → `attribute_table.h`, `ShapeData` → `VectorData` (`vector_data.h`, ajoute `extent[4]`). |
 | 2026-12-03 | **Ajouté** `types.h`, `error.h`, `mesh.h`, `attribute_table.h`, `vector_data.h`, `source_descriptor.h`, `layer_info.h`, `layer_events.h`, `layer_manager.h`. |
 | 2026-12-03 | `earcut.hpp` n'est plus exporté (`include/mapbox/` → `third_party/mapbox/`, privé). |
+| 2026-12-07 | **Ajouté** `SourceType::Wmts` et `SourceDescriptor::wmts(...)` : une couche WMTS est une couche raster (`RasterData`), comme le WMS. |
