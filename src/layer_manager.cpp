@@ -161,4 +161,17 @@ LayerId LayerManager::centroides(
         }
     }
 
+LayerId LayerManager::mutliple2unique(
+    LayerId id,
+    const std::string& outPath) {
+        LayerInfo couche = getLayerInfo(id);
+        if (couche.kind == LayerKind::Vector) {
+            vecteurMultipleToUnique uniqueGeom;
+            uniqueGeom.compute(couche.source, outPath);
+            return importLayer(outPath);
+        } else {
+            throw Error ("La couche doit être vectorielle");
+        }
+    }
+
 }  // namespace geoback
