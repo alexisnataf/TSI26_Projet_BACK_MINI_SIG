@@ -75,7 +75,17 @@ RasterData loadWms(const SourceDescriptor& source) {
         }
     }
     
-    
+    data.layer_count=dataset->GetRasterCount();
+
+
+    double geotransform[6];
+    dataset->GetGeoTransform(geotransform); //Récupération des coordonnées du raster
+
+    data.x_upper_left=geotransform[0];
+    data.y_upper_left=geotransform[3];
+    data.we_resolution=geotransform[1];
+    data.ns_resolution=geotransform[5];
+
     
     // for (int channel = 0; channel < 4; ++channel) {
     //     int band = channel + 1;

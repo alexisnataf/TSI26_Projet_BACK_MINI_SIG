@@ -143,6 +143,17 @@ RasterData loadWmts(const SourceDescriptor& source) {
             datatype,
             0, 0);
 
+    image.layer_count=warped->GetRasterCount();
+
+
+    double geotransform[6];
+    warped->GetGeoTransform(geotransform); //Récupération des coordonnées du raster
+
+    image.x_upper_left=geotransform[0];
+    image.y_upper_left=geotransform[3];
+    image.we_resolution=geotransform[1];
+    image.ns_resolution=geotransform[5];
+
     // const int bands = std::min(warped->GetRasterCount(), 4);
     // int bandMap[4] = {1, 2, 3, 4};
     // const CPLErr status = warped->RasterIO(
