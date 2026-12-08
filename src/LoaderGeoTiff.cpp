@@ -13,8 +13,7 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
 
     const char* pszFilename = file_path.c_str();
     GDALDatasetUniquePtr poDataset;
-    //geoback::ensureGdalRegistered(); // Permet de ne charger GDAL qu'une fois mais l'import de la fonction ne marche pas pour une raison que je ne comprends pas, idéallement il faudrait décommenter cette ligne et suprrimer la suivante
-    GDALAllRegister();
+    geoback::ensureGdalRegistered(); 
     const GDALAccess eAccess = GA_ReadOnly;
     poDataset = GDALDatasetUniquePtr(GDALDataset::FromHandle(GDALOpen( pszFilename, eAccess)));
     
@@ -41,6 +40,8 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
     data.y_upper_left=geotransform[3];
     data.we_resolution=geotransform[1];
     data.ns_resolution=geotransform[5];
+    data.row_rotation=geotransform[2];
+    data.column_rotation=geotransform[4];
 
 
 
@@ -63,11 +64,11 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
             data.width, data.height,
             datatype,
             0, 0);
-        // Vérifie si le fichier a pu s'ouvrir, comme pour la ligne au début à décommenter si arriver à importer la fonction depuis gdal_utils.h
-        // if (err != CE_None) { 
-        //     throw geoback::SourceError("Lecture de l'image impossible : " + file_path + " (" +
-        //                       geoback::lastGdalError("erreur de chargement") + ")");
-        // }
+        
+        if (err != CE_None) { 
+            throw geoback::SourceError("Lecture de l'image impossible : " + file_path + " (" +
+                              geoback::lastGdalError("erreur de chargement") + ")");
+        }
     
     }  
     return data;
