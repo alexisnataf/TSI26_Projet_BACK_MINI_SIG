@@ -65,6 +65,7 @@ public:
     // fichiers existants ne sont jamais écrasés. N'émet aucun événement.
     // Erreurs : LayerNotFound, ExportError (rien n'est laissé sur le disque).
     void exportLayer(LayerId id, const std::string& outPath) const;
+    LayerId intersectLayers(LayerId inputId, LayerId maskId, const std::string& outPath);
     LayerId tampon(LayerId id, double distance, const std::string& outPath);
 
 private:

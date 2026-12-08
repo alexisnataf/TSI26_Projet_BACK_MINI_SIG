@@ -31,6 +31,7 @@ installé sur la machine, car `geoback` s'y lie.
 | `getVectorData(id)` | `const VectorData&`, valable jusqu'à la suppression | `LayerNotFound` |
 | `getRasterData(id)` | `const RasterData&` d'une couche raster, valable jusqu'à la suppression | `LayerNotFound`, `Error` si ce n'est pas un raster |
 | `exportLayer(id, outPath)` | écrit un **nouveau** shapefile (`.shp`) ; aucun événement ; couches vectorielles seulement | `LayerNotFound`, `ExportError` |
+| `IntersectLayer(inputId, maskId, outPath)` | Réalise une intersection entre deux couches et sort un fichier en sortie |
 
 Rien d'autre n'est promis : les fonctions suivantes (PostGIS, flux, raster,
 traitements) seront ajoutées dans une version ultérieure, une fois validées par l'équipe.

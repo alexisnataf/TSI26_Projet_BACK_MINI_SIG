@@ -5,6 +5,7 @@
 #include "registry/layer_registry.h"
 #include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
+#include "geoback/intersection.h"
 #include "LoaderGeoTiff.h"
 
 #include <filesystem>
@@ -133,19 +134,17 @@ const RasterData& LayerManager::getRasterData(LayerId id) const {
     return entry.raster;
 }
 
-LayerId LayerManager::tampon(
-    LayerId id,
-    double distance,
-    const std::string& outPath)
-    {   
-        LayerInfo couche = getLayerInfo(id);
-        if (couche.kind == LayerKind::Vector) { 
-            ZoneTampon tampon;
-            tampon.compute(couche.source, distance, outPath);
-            return importLayer(outPath);
-        } else {
-            throw Error("La couche doit être vectorielle");
+LayerId LayerManager::intersectLayers(LayerId inputId, LayerId maskId,
+                                      const std::string& outPath) {
+    const LayerInfo input = getLayerInfo(inputId);  // LayerNotFound si inconnu
+    const LayerInfo mask = getLayerInfo(maskId);
+    for (const LayerInfo* info : {&input, &mask}) {
+        if (info->kind != LayerKind::Vector || info->source.type != SourceType::File) {
+            throw Error("Intersection : seules les couches vectorielles issues d'un fichier sont gérées");
         }
     }
+    Intersection().compute(input.source, mask.source, outPath);
+    return importLayer(outPath);  // le résultat devient une couche, événement Added
+}
 
 }  // namespace geoback
