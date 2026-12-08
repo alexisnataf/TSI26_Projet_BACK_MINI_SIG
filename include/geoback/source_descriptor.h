@@ -9,8 +9,8 @@ namespace geoback {
 enum class SourceType {
     File,  // fichier vectoriel local (shapefile, GeoPackage...)
     Wfs,   // flux WFS : location = URL du service, layerName = couche
-    Wms,,   // flux WMS : location = URL du service, layerName = couche (raster)
-    Wmts   // flux WMTS : location = URL du GetCapabilities, layerName = couche (raster)
+    Wms,   // flux WMS : location = URL du service, layerName = couche (raster)
+    Wmts,   // flux WMTS : location = URL du GetCapabilities, layerName = couche (raster)
     GeoTiffFile, // fichier raster geotiff local
 };
 
