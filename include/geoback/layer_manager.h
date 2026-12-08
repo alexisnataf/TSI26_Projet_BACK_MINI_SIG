@@ -7,6 +7,7 @@
 #include "geoback/source_descriptor.h"
 #include "geoback/types.h"
 #include "geoback/vector_data.h"
+#include "geoback/zoneTampon.h"
 
 #include <memory>
 #include <string>
@@ -64,6 +65,7 @@ public:
     // fichiers existants ne sont jamais écrasés. N'émet aucun événement.
     // Erreurs : LayerNotFound, ExportError (rien n'est laissé sur le disque).
     void exportLayer(LayerId id, const std::string& outPath) const;
+    LayerId tampon(LayerId id, double distance, const std::string& outPath);
 
 private:
     class Impl;  // cache GDAL et le registre : le frontend n'en dépend pas
