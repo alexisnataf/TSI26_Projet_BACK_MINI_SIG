@@ -148,4 +148,17 @@ LayerId LayerManager::tampon(
         }
     }
 
+LayerId LayerManager::centroides(
+    LayerId id,
+    const std::string& outPath) {
+        LayerInfo couche = getLayerInfo(id);
+        if (couche.kind == LayerKind::Vector) {
+            vecteurCentroides centroides;
+            centroides.compute(couche.source, outPath);
+            return importLayer(outPath);
+        } else {
+            throw Error ("La couche doit être vectorielle");
+        }
+    }
+
 }  // namespace geoback

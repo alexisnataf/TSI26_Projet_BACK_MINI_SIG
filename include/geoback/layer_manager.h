@@ -8,7 +8,7 @@
 #include "geoback/types.h"
 #include "geoback/vector_data.h"
 #include "geoback/zoneTampon.h"
-
+#include "geoback/vecteurCentroides.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -66,6 +66,7 @@ public:
     // Erreurs : LayerNotFound, ExportError (rien n'est laissé sur le disque).
     void exportLayer(LayerId id, const std::string& outPath) const;
     LayerId tampon(LayerId id, double distance, const std::string& outPath);
+    LayerId centroides(LayerId id, const std::string& outPath);
 
 private:
     class Impl;  // cache GDAL et le registre : le frontend n'en dépend pas
