@@ -85,6 +85,8 @@ RasterData loadWms(const SourceDescriptor& source) {
     data.y_upper_left=geotransform[3];
     data.we_resolution=geotransform[1];
     data.ns_resolution=geotransform[5];
+    data.row_rotation=geotransform[2];
+    data.column_rotation=geotransform[4];
 
     
     // for (int channel = 0; channel < 4; ++channel) {

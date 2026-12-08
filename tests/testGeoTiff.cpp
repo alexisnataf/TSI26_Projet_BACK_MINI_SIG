@@ -16,6 +16,8 @@ int main()
     std::cout<<"La résolution west-est d'un pixel est : "<<raster.we_resolution<<"\n";// Résolution west-est d'un pixel
     std::cout<<"La coordonnée y du pixel haut gauche est : "<<raster.y_upper_left<<"\n";// Coordonnée y du pixel haut gauche
     std::cout<<"La résolution nord-sud d'un pixel est : "<<raster.ns_resolution<<"\n";// Résolution nord-sud d'un pixel
+    std::cout<<"La rotation des lignes est : "<<raster.row_rotation<<"\n";
+    std::cout<<"La rotation des colonnes est : "<<raster.column_rotation<<"\n";
     int zero=0;
     int non_zero=0;
     int x = raster.width;

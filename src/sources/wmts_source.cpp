@@ -153,6 +153,8 @@ RasterData loadWmts(const SourceDescriptor& source) {
     image.y_upper_left=geotransform[3];
     image.we_resolution=geotransform[1];
     image.ns_resolution=geotransform[5];
+    image.row_rotation=geotransform[2];
+    image.column_rotation=geotransform[4];
 
     // const int bands = std::min(warped->GetRasterCount(), 4);
     // int bandMap[4] = {1, 2, 3, 4};

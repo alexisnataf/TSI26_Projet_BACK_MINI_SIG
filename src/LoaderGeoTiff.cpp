@@ -40,6 +40,8 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
     data.y_upper_left=geotransform[3];
     data.we_resolution=geotransform[1];
     data.ns_resolution=geotransform[5];
+    data.row_rotation=geotransform[2];
+    data.column_rotation=geotransform[4];
 
 
 
