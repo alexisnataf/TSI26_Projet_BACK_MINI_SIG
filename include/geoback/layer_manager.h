@@ -54,11 +54,11 @@ public:
 
     // Référence valable jusqu'à la suppression de la couche (removeLayer)
     // ou la destruction du LayerManager. LayerNotFound si inconnu.
-    const VectorData& getVectorData(LayerId id) const;
+    VectorData& getVectorData(LayerId id);
 
     // Image d'une couche raster (kind == LayerKind::Raster). Référence valable jusqu'à
     // la suppression de la couche. LayerNotFound si inconnu, Error si ce n'est pas un raster.
-    const RasterData& getRasterData(LayerId id) const;
+    RasterData& getRasterData(LayerId id);
 
     // Écrit la couche dans un NOUVEAU shapefile (`outPath` doit finir par .shp).
     // La géométrie est relue dans le fichier d'origine (double précision, même CRS) ;
