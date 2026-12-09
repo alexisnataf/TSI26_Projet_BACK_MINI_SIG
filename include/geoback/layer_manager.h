@@ -8,7 +8,8 @@
 #include "geoback/types.h"
 #include "geoback/vector_data.h"
 #include "geoback/zoneTampon.h"
-
+#include "geoback/vecteurCentroides.h"
+#include "geoback/vecteurMultipleToUnique.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -67,6 +68,8 @@ public:
     void exportLayer(LayerId id, const std::string& outPath) const;
     LayerId intersectLayers(LayerId inputId, LayerId maskId, const std::string& outPath);
     LayerId tampon(LayerId id, double distance, const std::string& outPath);
+    LayerId centroides(LayerId id, const std::string& outPath);
+    LayerId multiple2unique(LayerId id, const std::string& outPath);
 
 private:
     class Impl;  // cache GDAL et le registre : le frontend n'en dépend pas
