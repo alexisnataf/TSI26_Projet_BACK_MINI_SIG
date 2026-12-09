@@ -1,0 +1,23 @@
+# Intégration continue pour le back du projet mini-sig : GitHub compilera désormais la bibliothèque
+# automatiquement à chaque pull request et merge sur la branche main. 
+name: CI
+
+on: 
+  push:
+    branches: [main]
+  pull_request:
+
+# Au cas où un nouveau commit est poussé sur une même pull request, permet une compilation unique et annule la précédente
+concurrency: 
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs: # liste des tâches à exécuter pour le workflow
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiles the project
+        run: docker build -t geoback .
