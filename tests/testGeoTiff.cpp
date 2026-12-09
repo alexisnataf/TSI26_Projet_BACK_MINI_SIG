@@ -1,7 +1,8 @@
-#include "LoaderGeoTiff.cpp"
-
+#include "GeoTiff/LoaderGeoTiff.h"
 #include <errno.h>
 #include <iostream>
+#include <filesystem>
+
 
 
 int main()
