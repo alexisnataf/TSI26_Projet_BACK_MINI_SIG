@@ -173,4 +173,17 @@ LayerId LayerManager::multiple2unique(
         }
     }
 
+LayerId LayerManager::tampon(
+    LayerId id,
+    double distance,
+    const std::string& outPath) {
+        LayerInfo couche == getLayerInfo(id);
+        if (couche.kinf == LayerKind::Vector) {
+            ZoneTampon tampon;
+            tampon.compute(couche.source, distance, outPath);
+            return importLayer(outPath);
+        } else {
+            throw Error ('La couche doit être vectorielle');
+        }
+    }
 }  // namespace geoback
