@@ -25,49 +25,68 @@ namespace geoback {
             return OGRPoint(d.origin[0] + mesh.vertices[3 * i], d.origin[1] + mesh.vertices[3 * i + 1]);
         }
 
-        // Dimension de la couche : 2 = polygones, 1 = lignes, 0 = points.
-        int dimensionOf(const VectorData& d) {
-            if (!d.polygons.empty()) return 2;
-            if (!d.lines.empty()) return 1;
-            return 0;
-        }
-
-        // Reconstruit les géométries à partir des maillages renvoyés par VectorLoader.
-        Geometries rebuild(const VectorData& d) {
-            const int dim = dimensionOf(d);
-            const Mesh& mesh = dim == 2 ? d.polygons : dim == 1 ? d.lines : d.points;
-            const std::size_t step = static_cast<std::size_t>(dim) + 1;  // indices par primitive
-
-            std::vector<OGRGeometryCollection*> parts(d.table.rows.size(), nullptr);
+        // Reconstruit les géométries d'un seul type depuis le maillage correspondant.
+        Geometries rebuild(const VectorData& d, const Mesh& mesh, int dim) {
+            const std::size_t step = static_cast<std::size_t>(dim) + 1;
             Geometries owners(d.table.rows.size());
+
             for (std::size_t k = 0; k + step <= mesh.indices.size(); k += step) {
-                const std::uint32_t row = mesh.featureIds[mesh.indices[k]];
-                if (!parts[row]) {
-                    if (dim == 2) parts[row] = new OGRMultiPolygon();
-                    else if (dim == 1) parts[row] = new OGRMultiLineString();
-                    else parts[row] = new OGRMultiPoint();
-                    owners[row].reset(parts[row]);
+                const std::uint32_t firstIndex = mesh.indices[k];
+                if (firstIndex >= mesh.featureIds.size()) {
+                    throw Error("Indice de géométrie invalide dans le maillage.");
                 }
+                const std::uint32_t row = mesh.featureIds[firstIndex];
+                if (row >= owners.size()) {
+                    throw Error("Identifiant d'entité invalide dans le maillage.");
+                }
+
+                if (!owners[row]) {
+                    if (dim == 2) owners[row].reset(new OGRMultiPolygon());
+                    else if (dim == 1) owners[row].reset(new OGRMultiLineString());
+                    else owners[row].reset(new OGRMultiPoint());
+                }
+                OGRGeometryCollection* parts = owners[row]->toGeometryCollection();
+                if (parts == nullptr) {
+                    throw Error("Impossible de reconstruire le maillage vectoriel.");
+                }
+
                 if (dim == 2) {  // un triangle
                     OGRLinearRing ring;
                     for (std::size_t c = 0; c < 3; ++c) {
-                        const OGRPoint p = toPoint(d, mesh, mesh.indices[k + c]);
+                        const std::uint32_t index = mesh.indices[k + c];
+                        if (index >= mesh.vertices.size() / 3) {
+                            throw Error("Indice de sommet invalide dans le maillage.");
+                        }
+                        const OGRPoint p = toPoint(d, mesh, index);
                         ring.addPoint(p.getX(), p.getY());
                     }
                     ring.closeRings();
                     OGRPolygon triangle;
                     triangle.addRing(&ring);
-                    parts[row]->addGeometry(&triangle);
+                    if (parts->addGeometry(&triangle) != OGRERR_NONE) {
+                        throw Error("Impossible d'ajouter un triangle à sa géométrie.");
+                    }
                 } else if (dim == 1) {  // un segment
                     OGRLineString segment;
                     for (std::size_t c = 0; c < 2; ++c) {
-                        const OGRPoint p = toPoint(d, mesh, mesh.indices[k + c]);
+                        const std::uint32_t index = mesh.indices[k + c];
+                        if (index >= mesh.vertices.size() / 3) {
+                            throw Error("Indice de sommet invalide dans le maillage.");
+                        }
+                        const OGRPoint p = toPoint(d, mesh, index);
                         segment.addPoint(p.getX(), p.getY());
                     }
-                    parts[row]->addGeometry(&segment);
+                    if (parts->addGeometry(&segment) != OGRERR_NONE) {
+                        throw Error("Impossible d'ajouter un segment à sa géométrie.");
+                    }
                 } else {
-                    const OGRPoint p = toPoint(d, mesh, mesh.indices[k]);
-                    parts[row]->addGeometry(&p);
+                    if (firstIndex >= mesh.vertices.size() / 3) {
+                        throw Error("Indice de sommet invalide dans le maillage.");
+                    }
+                    const OGRPoint p = toPoint(d, mesh, firstIndex);
+                    if (parts->addGeometry(&p) != OGRERR_NONE) {
+                        throw Error("Impossible d'ajouter un point à sa géométrie.");
+                    }
                 }
             }
 
@@ -75,33 +94,15 @@ namespace geoback {
             if (dim == 2) {
                 for (auto& geom : owners) {
                     if (!geom) continue;
-                    geom.reset(geom->toMultiPolygon()->UnionCascaded());
-                    if (!geom) throw Error("Impossible de reconstruire un polygone (GEOS)");
+                    OGRGeometryUniquePtr polygonal(
+                        geom->toMultiPolygon()->UnionCascaded());
+                    if (!polygonal) {
+                        throw Error("Impossible de reconstruire un polygone (GEOS).");
+                    }
+                    geom = std::move(polygonal);
                 }
             }
             return owners;
-        }
-
-        // Ne garde que les morceaux de la bonne dimension (ex. pas le simple contact par un bord).
-        void collect(const OGRGeometry& geom, int dim, OGRGeometryCollection& out) {
-            const OGRwkbGeometryType type = wkbFlatten(geom.getGeometryType());
-            if (type == wkbMultiPoint || type == wkbMultiLineString || type == wkbMultiPoint ||
-                type == wkbGeometryCollection) {
-                for (const OGRGeometry* part : *geom.toGeometryCollection()) collect(*part, dim, out);
-            } else if (!geom.IsEmpty() && geom.getDimension() == dim) {
-                out.addGeometry(&geom);
-            }
-        }
-
-        // Ajoute les colonnes d'une table, avec un préfixe.
-        void addFields(OGRLayer& layer, const AttributeTable& table, const std::string& prefix) {
-            for (const std::string& name : table.fields) {
-                OGRFieldDefn field((prefix + name).c_str(), OFTString);
-                field.SetWidth(254);
-                if (layer.CreateField(&field) != OGRERR_NONE) {
-                    throw Error("Création de la colonne impossible : " + prefix + name);
-                }
-            }
         }
 
     } // namespace
@@ -133,18 +134,42 @@ namespace geoback {
     }
 
     void vecteurMultipleToUnique::write(const VectorData& a, const std::string& outPath) {
-        const Geometries geomsA = rebuild(a);
-        Geometries multiples(geomsA.size());
+        const Mesh* mesh = nullptr;
+        int dimension = -1;
+        int nonEmptyTypes = 0;
+        const auto selectMesh = [&](const Mesh& candidate, int candidateDimension) {
+            if (!candidate.empty()) {
+                ++nonEmptyTypes;
+                mesh = &candidate;
+                dimension = candidateDimension;
+            }
+        };
+        selectMesh(a.points, 0);
+        selectMesh(a.lines, 1);
+        selectMesh(a.polygons, 2);
 
-        //Calcul du morceau unique
-        OGRGeometryCollection* UniqueGeom = new OGRGeometryCollection()
-
-        for (std::size_t i = 0; i < geomsA.size(); ++i) {
-            if (!geomsA[i] || geomsA[i]->IsEmpty()) continue;
-            UniqueGeom->addGeometry(geomsA[i]);
+        if (nonEmptyTypes == 0 || mesh == nullptr) {
+            throw Error("La couche ne contient aucune géométrie à fusionner.");
+        }
+        if (nonEmptyTypes > 1) {
+            throw Error("Un shapefile de sortie ne peut contenir qu'une seule famille "
+                        "de géométrie.");
         }
 
-        OGRGeometry* UnionGeom = UniqueGeom->UnionCascaded();
+        const Geometries geometries = rebuild(a, *mesh, dimension);
+        OGRGeometryUniquePtr collectionGeometry(new OGRGeometryCollection());
+        OGRGeometryCollection* collection = collectionGeometry->toGeometryCollection();
+        for (const auto& geometry : geometries) {
+            if (!geometry || geometry->IsEmpty()) continue;
+            if (collection->addGeometry(geometry.get()) != OGRERR_NONE) {
+                throw Error("Impossible de regrouper les géométries avant leur union.");
+            }
+        }
+
+        OGRGeometryUniquePtr unionGeometry(collection->UnaryUnion());
+        if (!unionGeometry || unionGeometry->IsEmpty()) {
+            throw Error("L'union des géométries est vide ou impossible.");
+        }
 
         ensureGdalRegistered(); //reconnaissance du format du fichier
         GDALDriver* driver = GetGDALDriverManager()->GetDriverByName("ESRI Shapefile");
@@ -166,7 +191,13 @@ namespace geoback {
         }
         CPLStringList options; //gère le bon encodage des données
         options.SetNameValue("ENCODING", "UTF-8");
-        const OGRwkbGeometryType outType = hasMultiPolygon ? wkbMultiPolygon : wkbPolygon; //identifie les types de géométries
+        const OGRwkbGeometryType outType =
+            wkbFlatten(unionGeometry->getGeometryType());
+        if (outType != wkbPoint && outType != wkbMultiPoint &&
+            outType != wkbLineString && outType != wkbMultiLineString &&
+            outType != wkbPolygon && outType != wkbMultiPolygon) {
+            throw Error("Le résultat de l'union a un type de géométrie non pris en charge.");
+        }
         OGRLayer* layer = out->CreateLayer(fs::path(outPath).stem().string().c_str(),
                                         a.crsWkt.empty() ? nullptr : &crs,
                                         outType,
@@ -175,29 +206,58 @@ namespace geoback {
             throw Error("Impossible de créer la couche dans le shapefile de sortie.");
         }
 
-        addFields(*layer, a.table, "");
+        std::vector<std::size_t> commonFields;
 
-        for (std::size_t i = 0; i < UnionGeom.size(); ++i) {
-            if (!UnionGeom[i]) continue;
+        if (!a.table.rows.empty()) {
+            for (std::size_t col = 0; col < a.table.fields.size(); ++col) {
+                if (a.table.rows.front().size() <= col) {
+                    throw Error("La table attributaire ne correspond pas à ses champs.");
+                }
 
-            OGRGeometryUniquePtr geomToWrite; //gère la mémoire des objets
-            if (outType == wkbMultiPoint && wkbFlatten(UnionGeom[i]->getGeometryType()) == wkbPoint) {
-                auto* mp = new OGRMultiPoint();
-                mp->addGeometry(UnionGeom[i].get());
-                geomToWrite.reset(mp);
-            } else {
-                geomToWrite = std::move(UnionGeom[i]);
+                const std::string& commonValue = a.table.rows.front()[col];
+                bool isCommon = true;
+
+                for (const auto& row : a.table.rows) {
+                    if (row.size() <= col) {
+                        throw Error("La table attributaire ne correspond pas à ses champs.");
+                    }
+                    if (row[col] != commonValue) {
+                        isCommon = false;
+                        break;
+                    }
+                }
+
+                if (isCommon) {
+                    OGRFieldDefn field(a.table.fields[col].c_str(), OFTString);
+                    field.SetWidth(254);
+
+                    if (layer->CreateField(&field) != OGRERR_NONE) {
+                        throw Error("Création du champ commun impossible : " +
+                                    a.table.fields[col]);
+                    }
+
+                    commonFields.push_back(col);
+                }
             }
+        }
 
-            OGRFeatureUniquePtr feature(OGRFeature::CreateFeature(layer->GetLayerDefn()));
-            feature->SetGeometry(geomToWrite.get());
+        OGRFeatureUniquePtr feature(OGRFeature::CreateFeature(layer->GetLayerDefn()));
 
-            for (std::size_t col = 0; col < a.table.rows[i].size(); ++col) {
-                feature->SetField(static_cast<int>(col), a.table.rows[i][col].c_str());
+        if (feature->SetGeometry(unionGeometry.get()) != OGRERR_NONE) {
+            throw Error("Impossible d'associer l'union à l'entité de sortie.");
+        }
+
+        if (!a.table.rows.empty()) {
+            for (std::size_t outputCol = 0; outputCol < commonFields.size(); ++outputCol) {
+                const std::size_t inputCol = commonFields[outputCol];
+                feature->SetField(
+                    static_cast<int>(outputCol),
+                    a.table.rows.front()[inputCol].c_str());
             }
-            if (layer->CreateFeature(feature.get()) != OGRERR_NONE) {
-                throw Error("Écriture d'une entité impossible dans le shapefile de sortie.");
-            }
+        }
+
+        if (layer->CreateFeature(feature.get()) != OGRERR_NONE) {
+            throw Error("Écriture de l'entité fusionnée impossible.");
         }
     }
 

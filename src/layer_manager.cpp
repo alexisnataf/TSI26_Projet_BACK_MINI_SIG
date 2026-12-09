@@ -161,7 +161,7 @@ LayerId LayerManager::centroides(
         }
     }
 
-LayerId LayerManager::mutliple2unique(
+LayerId LayerManager::multiple2unique(
     LayerId id,
     const std::string& outPath) {
         LayerInfo couche = getLayerInfo(id);
