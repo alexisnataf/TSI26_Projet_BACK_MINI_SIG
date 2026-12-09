@@ -28,6 +28,7 @@ public:
     // LayerNotFound si l'identifiant est inconnu.
     void remove(LayerId id);
     const LayerEntry& get(LayerId id) const;
+    LayerEntry& get(LayerId id);  // version modifiable (données non const pour le frontend)
 
     std::vector<LayerInfo> list() const;  // ordre croissant des id = ordre d'import
 
