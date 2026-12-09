@@ -60,7 +60,7 @@ RasterData loadWms(const SourceDescriptor& source) {
         data.pixels.push_back({});
         data.pixels[band-1].assign(static_cast<std::size_t>(data.width) * data.height ,255);
         poBand = dataset->GetRasterBand(band);
-        GDALDataType datatype = poBand->GetRasterDataType();
+        //GDALDataType datatype = poBand->GetRasterDataType();
         const CPLErr err = poBand->RasterIO(
             GF_Read,
             0, 0,
