@@ -29,6 +29,7 @@ installé sur la machine, car `geoback` s'y lie.
 | `listLayers()` | `std::vector<LayerInfo>` dans l'ordre d'import | |
 | `getLayerInfo(id)` | métadonnées | `LayerNotFound` |
 | `getVectorData(id)` | `const VectorData&`, valable jusqu'à la suppression | `LayerNotFound` |
+| `selectWithinRadius(id, referenceRow, radiusMetres)` | indices des autres entités d'une couche vectorielle locale à distance XY minimale inférieure ou égale au rayon en mètres, en Lambert-93. La source doit rester inchangée depuis l'import. | `LayerNotFound`, `SourceError`, `Error` si la sélection ne peut pas être calculée |
 | `extrudeLayer(id, heightField = "hauteur", defaultHeight = 3)` | nouvelle couche 3D (toits + murs dans `polygons`, z = hauteur en m) ; émet `Added` | `LayerNotFound`, `Error` si pas de polygones |
 | `getRasterData(id)` | `const RasterData&` d'une couche raster, valable jusqu'à la suppression | `LayerNotFound`, `Error` si ce n'est pas un raster |
 | `exportLayer(id, outPath)` | écrit un **nouveau** shapefile (`.shp`) ; aucun événement ; couches vectorielles seulement | `LayerNotFound`, `ExportError` |

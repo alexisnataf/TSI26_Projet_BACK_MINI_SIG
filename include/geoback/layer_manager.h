@@ -10,6 +10,7 @@
 #include "geoback/zoneTampon.h"
 #include "geoback/vecteurCentroides.h"
 #include "geoback/vecteurMultipleToUnique.h"
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <vector>
@@ -70,6 +71,12 @@ public:
     LayerId tampon(LayerId id, double distance, const std::string& outPath);
     LayerId centroides(LayerId id, const std::string& outPath);
     LayerId multiple2unique(LayerId id, const std::string& outPath);
+
+    // Indices de lignes des autres entités à distance <= rayonMetres (distance XY
+    // minimale entre géométries, calculée en Lambert-93). La couche et la sélection
+    // courante restent intactes. La source vectorielle locale doit rester inchangée.
+    std::vector<std::size_t> selectWithinRadius(LayerId id, std::size_t referenceRow,
+                                               double radiusMetres) const;
 
     // Extrusion 2,5D des bâtiments : crée une NOUVELLE couche 3D à partir d'une couche
     // de polygones (ex. BDTOPO_V3:batiment en WFS) et émet Added. Chaque polygone devient
