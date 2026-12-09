@@ -62,7 +62,7 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
             data.width, data.height,
             data.pixels[band-1].data(),
             data.width, data.height,
-            datatype,
+            GDT_Float32,
             0, 0);
         
         if (err != CE_None) { 

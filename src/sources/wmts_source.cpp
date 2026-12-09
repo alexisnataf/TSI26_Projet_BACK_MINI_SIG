@@ -140,7 +140,7 @@ RasterData loadWmts(const SourceDescriptor& source) {
             image.width, image.height,
             image.pixels[band-1].data(),
             image.width, image.height,
-            datatype,
+            GDT_Float32,
             0, 0);
 
     image.layer_count=warped->GetRasterCount();
