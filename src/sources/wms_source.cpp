@@ -53,40 +53,30 @@ RasterData loadWms(const SourceDescriptor& source) {
         CPLFree(wkt);
     }
 
-    // Lecture des bandes (R, G, B, éventuellement A), redimensionnées à la taille demandée.
-    // Une image en niveaux de gris (1 bande) est recopiée dans R, G et B.
-    GDALRasterBand *poBand;
-    for (int band=1;band<data.layer_count+1;band++){
-        data.pixels.push_back({});
-        data.pixels[band-1].assign(static_cast<std::size_t>(data.width) * data.height ,255);
-        poBand = dataset->GetRasterBand(band);
-        GDALDataType datatype = poBand->GetRasterDataType();
-        const CPLErr err = poBand->RasterIO(
-            GF_Read,
-            0, 0,
-            data.width, data.height,
-            data.pixels[band-1].data(),
-            data.width, data.height,
-            datatype,
+    // Lecture des bandes : un tableau de float par bande (format commun aux rasters).
+    // Toute l'image source est lue et redimensionnée à width x height.
+    data.layer_count = bandCount;  // AVANT la boucle, sinon elle ne tourne pas
+    const std::size_t bandSize = static_cast<std::size_t>(data.width) * data.height;
+    for (int band = 1; band <= data.layer_count; ++band) {
+        data.pixels.emplace_back(bandSize, 0.0f);
+        const CPLErr err = dataset->GetRasterBand(band)->RasterIO(
+            GF_Read, 0, 0, dataset->GetRasterXSize(), dataset->GetRasterYSize(),
+            data.pixels[band - 1].data(), data.width, data.height,
+            GDT_Float32,  // type du TABLEAU de destination (float), pas celui de l'image
             0, 0);
-    if (err != CE_None) {
+        if (err != CE_None) {
             throw SourceError("Lecture de l'image WMS impossible : " + source.layerName + " (" +
                               lastGdalError("erreur de téléchargement") + ")");
         }
     }
-    
-    data.layer_count=dataset->GetRasterCount();
 
-
-    double geotransform[6];
-    dataset->GetGeoTransform(geotransform); //Récupération des coordonnées du raster
-
-    data.x_upper_left=geotransform[0];
-    data.y_upper_left=geotransform[3];
-    data.we_resolution=geotransform[1];
-    data.ns_resolution=geotransform[5];
-    data.row_rotation=geotransform[2];
-    data.column_rotation=geotransform[4];
+    // Géoréférencement de l'image produite : elle couvre exactement l'emprise demandée.
+    data.x_upper_left = source.bbox[0];                                   // minX
+    data.y_upper_left = source.bbox[3];                                   // maxY (haut)
+    data.we_resolution = (source.bbox[2] - source.bbox[0]) / data.width;   // taille d'un pixel en X
+    data.ns_resolution = -(source.bbox[3] - source.bbox[1]) / data.height; // négatif : on descend
+    data.row_rotation = 0.0;
+    data.column_rotation = 0.0;
 
     
     // for (int channel = 0; channel < 4; ++channel) {
