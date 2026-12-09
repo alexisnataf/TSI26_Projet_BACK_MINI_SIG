@@ -129,21 +129,26 @@ RasterData loadWmts(const SourceDescriptor& source) {
 
 
     GDALRasterBand *poBand;
+    image.layer_count=warped->GetRasterCount();
     for (int band=1;band<image.layer_count+1;band++){
         image.pixels.push_back({});
         image.pixels[band-1].assign(static_cast<std::size_t>(image.width) * image.height ,255);
         poBand = warped->GetRasterBand(band);
-        GDALDataType datatype = poBand->GetRasterDataType();
+        //GDALDataType datatype = poBand->GetRasterDataType();
         const CPLErr err = poBand->RasterIO(
             GF_Read,
             0, 0,
             image.width, image.height,
             image.pixels[band-1].data(),
             image.width, image.height,
-            datatype,
+            GDT_Float32,
             0, 0);
-
-    image.layer_count=warped->GetRasterCount();
+        if (err != CE_None) {
+        throw SourceError("Could not read the WMTS tiles (" +
+                          lastGdalError("unknown error") + ")");
+    }
+}
+    
 
 
     double geotransform[6];
@@ -172,8 +177,8 @@ RasterData loadWmts(const SourceDescriptor& source) {
     char* wkt = nullptr;
     lambert93.exportToWkt(&wkt);
     if (wkt) { image.crsWkt = wkt; CPLFree(wkt); }
-    return image;
-}
+    
 
+return image;
 } 
 } // namespace geoback
