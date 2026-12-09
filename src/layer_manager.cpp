@@ -5,6 +5,7 @@
 #include "registry/layer_registry.h"
 #include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
+#include "vector/extrusion.h"
 #include "geoback/intersection.h"
 #include "LoaderGeoTiff.h"
 
@@ -147,6 +148,23 @@ LayerId LayerManager::intersectLayers(LayerId inputId, LayerId maskId,
     return importLayer(outPath);  // le résultat devient une couche, événement Added
 }
 
+LayerId LayerManager::extrudeLayer(LayerId id, const std::string& heightField,
+                                   float defaultHeight) {
+    const LayerEntry& source = impl_->registry.get(id);  // LayerNotFound si inconnu
+    if (source.info.kind != LayerKind::Vector || source.vector.polygons.empty()) {
+        throw Error("Extrusion : la couche " + std::to_string(id) + " n'a pas de polygones");
+    }
+
+    // Tout est calculé AVANT de toucher au registre : un échec ne laisse aucune trace.
+    LayerEntry entry;
+    entry.vector = extrude(source.vector, heightField, defaultHeight);
+    entry.info = source.info;  // même source, même emprise, même nombre d'objets
+    entry.info.name = source.info.name + " 3D";
+
+    const LayerId newId = impl_->registry.add(std::move(entry));
+    impl_->emit(LayerEventType::Added, newId);
+    return newId;
+}
 LayerId LayerManager::centroides(
     LayerId id,
     const std::string& outPath) {

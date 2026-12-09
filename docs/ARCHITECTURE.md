@@ -91,4 +91,5 @@ des polygones.
 | `src/sources/wfs_source.*` | import WFS : emprise, conversion des courbes, reprojection Lambert-93, puis `VectorLoader` | 2 |
 | `include/geoback/raster_data.h` | données d'une couche raster (pixels RGBA + emprise), commun à WMS, WMTS, GeoTIFF | 2 |
 | `src/sources/wms_source.*` | import WMS : requête GetMap en Lambert-93, lecture RGBA (gris -> RGB) | 2 |
+| `src/vector/extrusion.*` | extrusion 2,5D : toits (triangles remontés à la hauteur) + murs (un rectangle par côté du contour) | 3 |
 | `src/sources/wmts_source.*` | import WMTS : tuiles du GetCapabilities reprojetées en Lambert-93 sur l'emprise, lecture RGBA (couche raster) | 2 |
