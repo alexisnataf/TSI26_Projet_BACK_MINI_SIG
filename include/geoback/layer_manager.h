@@ -70,6 +70,7 @@ public:
     LayerId tampon(LayerId id, double distance, const std::string& outPath);
     LayerId centroides(LayerId id, const std::string& outPath);
     LayerId multiple2unique(LayerId id, const std::string& outPath);
+    LayerId rectangle(LayerId id, const std::string& outPath);
 
 private:
     class Impl;  // cache GDAL et le registre : le frontend n'en dépend pas

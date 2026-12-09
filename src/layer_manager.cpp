@@ -6,6 +6,7 @@
 #include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
 #include "geoback/intersection.h"
+#include "geoback/vecteurRectangleEmprise.h"
 #include "LoaderGeoTiff.h"
 
 #include <filesystem>
@@ -181,6 +182,19 @@ LayerId LayerManager::tampon(
         if (couche.kind == LayerKind::Vector) {
             ZoneTampon tampon;
             tampon.compute(couche.source, distance, outPath);
+            return importLayer(outPath);
+        } else {
+            throw Error ("La couche doit être vectorielle");
+        }
+    }
+
+LayerId LayerManager::rectangle(
+    LayerId id, 
+    const std::string& outPath) {
+        LayerInfo couche = getLayerInfo(id);
+        if (couche.kind == LayerKind::Vector) {
+            vecteurRectangleEmprise rectangle;
+            rectangle.compute(couche.source, outPath);
             return importLayer(outPath);
         } else {
             throw Error ("La couche doit être vectorielle");
