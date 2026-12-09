@@ -14,6 +14,7 @@ using namespace geoback;
 using namespace testutils;
 
 int main(int argc, char** argv) {
+    const bool useMock = argc <= 1;  // the exact colours below are those of the fake server
     const std::string url = argc > 1 ? argv[1] : "http://localhost:8089/WMTSCapabilities.xml";
 
     std::cout << "--- Server layers ---\n";
@@ -26,11 +27,24 @@ int main(int argc, char** argv) {
         SourceDescriptor::wmts(url, layer, 651000, 6861000, 653000, 6862000, 512, 256);
     const RasterData image = loadWmts(source);
     CHECK(image.width == 512 && image.height == 256);
-    CHECK(image.pixels.size() == 512u * 256u * 4u);
+    CHECK(image.layer_count == 4);                    // R, G, B + alpha
+    CHECK(image.pixels.size() == 4u);                 // one float array per band
+    CHECK(image.pixels[0].size() == 512u * 256u);     // width * height values per band
     CHECK(near(image.extent[0], 651000) && near(image.extent[1], 6861000));
     CHECK(near(image.extent[2], 653000) && near(image.extent[3], 6862000));
     CHECK(image.crsWkt.find("2154") != std::string::npos);
-    //CHECK(image.pixels[(128 * 512 + 256) * 4 + 3] == 255);  // centre: world-wide layer, opaque
+
+    // Georeferencing: top-left corner, pixel size (negative in Y), no rotation
+    CHECK(near(image.x_upper_left, 651000) && near(image.y_upper_left, 6862000));
+    CHECK(near(image.we_resolution, 2000.0 / 512) && near(image.ns_resolution, -1000.0 / 256));
+    CHECK(near(image.row_rotation, 0) && near(image.column_rotation, 0));
+
+    const std::size_t centre = 128 * 512 + 256;
+    CHECK(image.pixels[3][centre] == 255.0f);         // alpha: opaque inside the layer
+    if (useMock) {                                    // tile (4, 2) at zoom 3 of the fake server
+        CHECK(near(image.pixels[0][centre], 240) && near(image.pixels[1][centre], 120) &&
+              near(image.pixels[2][centre], 240));
+    }
 
     std::cout << "--- Errors ---\n";
     SourceDescriptor noUrl = source;
@@ -66,7 +80,8 @@ int main(int argc, char** argv) {
 
     const RasterData& raster = manager.getRasterData(id);
     CHECK(raster.width == 512 && raster.height == 256);
-    CHECK(raster.pixels.size() == 512u * 256u * 4u);
+    CHECK(raster.layer_count == 4 && raster.pixels.size() == 4u);
+    CHECK(raster.pixels[0].size() == 512u * 256u);
 
     CHECK_THROWS(manager.exportLayer(id, "/tmp/geoback_wmts_export.shp"), ExportError);
 
