@@ -23,11 +23,12 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
     geoback::RasterData data;
 
     data.layer_count=poDataset->GetRasterCount();
-    if (data.layer_count == 0) {
-        throw geoback::SourceError("Image Raster vide : " + file_path);
-    }
     data.width = poDataset->GetRasterXSize();
     data.height = poDataset->GetRasterYSize();
+    if (data.layer_count == 0 || data.width == 0 || data.height==0) {
+        throw geoback::SourceError("Image Raster vide : " + file_path);
+    }
+    
 
     
 
