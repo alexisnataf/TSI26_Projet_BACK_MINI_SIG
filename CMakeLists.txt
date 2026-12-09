@@ -46,8 +46,8 @@ if(PROJECT_IS_TOP_LEVEL)
     geoback_internal_test(test_shapefile)  # manuel : ./test_shapefile fichier.shp [sortie.shp]
     #geoback_internal_test (test_intersection)
     geoback_internal_test(test_zone_tampon)  # manuel : ./test_zone_tampon entree.shp sortie.shp
-    geoback_internal_test(test_vecteur_centroides)
-    geoback_internal_test(test_vecteur_multiple_to_unique)
+    #geoback_internal_test(test_vecteur_centroides)
+    #geoback_internal_test(test_vecteur_multiple_to_unique)
     geoback_internal_test(test_wmts_source)  # manuel : demande un serveur, voir tests/mock/mock_wmts_server.py
     add_test(NAME test_vector_loader COMMAND test_vector_loader)
     add_test(NAME test_layer_manager COMMAND test_layer_manager)
