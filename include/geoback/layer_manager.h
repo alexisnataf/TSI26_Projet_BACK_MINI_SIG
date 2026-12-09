@@ -8,7 +8,8 @@
 #include "geoback/types.h"
 #include "geoback/vector_data.h"
 #include "geoback/zoneTampon.h"
-
+#include "geoback/vecteurCentroides.h"
+#include "geoback/vecteurMultipleToUnique.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -67,6 +68,8 @@ public:
     void exportLayer(LayerId id, const std::string& outPath) const;
     LayerId intersectLayers(LayerId inputId, LayerId maskId, const std::string& outPath);
     LayerId tampon(LayerId id, double distance, const std::string& outPath);
+    LayerId centroides(LayerId id, const std::string& outPath);
+    LayerId multiple2unique(LayerId id, const std::string& outPath);
 
     // Extrusion 2,5D des bâtiments : crée une NOUVELLE couche 3D à partir d'une couche
     // de polygones (ex. BDTOPO_V3:batiment en WFS) et émet Added. Chaque polygone devient

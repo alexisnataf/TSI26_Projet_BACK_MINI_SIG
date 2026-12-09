@@ -19,9 +19,16 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
     
 
     //////////////////////Récupère les différents paramètres du fichier//////////////////////
+    
     geoback::RasterData data;
+
+    data.layer_count=poDataset->GetRasterCount();
     data.width = poDataset->GetRasterXSize();
     data.height = poDataset->GetRasterYSize();
+    if (data.layer_count == 0 || data.width == 0 || data.height==0) {
+        throw geoback::SourceError("Image Raster vide : " + file_path);
+    }
+    
 
     
 
@@ -30,7 +37,7 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
         if (srs->exportToWkt(&wkt) == OGRERR_NONE && wkt) data.crsWkt = wkt;
         CPLFree(wkt);
     }
-    data.layer_count=poDataset->GetRasterCount();
+    
 
 
     double geotransform[6];
@@ -55,14 +62,14 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
         data.pixels.push_back({});
         data.pixels[band-1].assign(static_cast<std::size_t>(data.width) * data.height ,255);
         poBand = poDataset->GetRasterBand(band);
-        GDALDataType datatype = poBand->GetRasterDataType();
+        //GDALDataType datatype = poBand->GetRasterDataType();
         const CPLErr err = poBand->RasterIO(
             GF_Read,
             0, 0,
             data.width, data.height,
             data.pixels[band-1].data(),
             data.width, data.height,
-            datatype,
+            GDT_Float32,
             0, 0);
         
         if (err != CE_None) { 

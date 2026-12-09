@@ -165,5 +165,30 @@ LayerId LayerManager::extrudeLayer(LayerId id, const std::string& heightField,
     impl_->emit(LayerEventType::Added, newId);
     return newId;
 }
+LayerId LayerManager::centroides(
+    LayerId id,
+    const std::string& outPath) {
+        LayerInfo couche = getLayerInfo(id);
+        if (couche.kind == LayerKind::Vector) {
+            vecteurCentroides centroides;
+            centroides.compute(couche.source, outPath);
+            return importLayer(outPath);
+        } else {
+            throw Error ("La couche doit être vectorielle");
+        }
+    }
+
+LayerId LayerManager::multiple2unique(
+    LayerId id,
+    const std::string& outPath) {
+        LayerInfo couche = getLayerInfo(id);
+        if (couche.kind == LayerKind::Vector) {
+            vecteurMultipleToUnique uniqueGeom;
+            uniqueGeom.compute(couche.source, outPath);
+            return importLayer(outPath);
+        } else {
+            throw Error ("La couche doit être vectorielle");
+        }
+    }
 
 }  // namespace geoback
