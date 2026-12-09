@@ -1,4 +1,4 @@
-#include "LoaderGeoTiff.cpp"
+#include "GeoTiff/LoaderGeoTiff.h"
 #include <errno.h>
 #include <iostream>
 #include <filesystem>
@@ -8,14 +8,7 @@
 int main()
 {
     
-<<<<<<< HEAD
-    std::filesystem::path rasterPath = std::filesystem::current_path() / "data/flood.tif";
-
-    geoback::RasterData raster =
-        LoaderGeoTiff().load(rasterPath.string());
-=======
     geoback::RasterData raster = LoaderGeoTiff().load("data/flood.tif");
->>>>>>> e7ce6dcc69243c4f780f7eb80c0ae42899a160a7
     std::cout<<"Ouverture du fichier réussi\n";
     std::cout<<"Taille du fichier "<<raster.width<<" "<<raster.height<<"\n";
     std::cout<<"Le fichier a "<<raster.layer_count<<" couches\n";
