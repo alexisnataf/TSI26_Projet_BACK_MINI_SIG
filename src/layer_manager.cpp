@@ -5,10 +5,14 @@
 #include "registry/layer_registry.h"
 #include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
+#include "vector/extrusion.h"
+#include "geoback/intersection.h"
 #include "LoaderGeoTiff.h"
 
 #include <filesystem>
 #include <utility>
+#include <iostream>
+#include <type_traits>
 
 namespace geoback {
 
@@ -131,4 +135,73 @@ const RasterData& LayerManager::getRasterData(LayerId id) const {
     return entry.raster;
 }
 
+LayerId LayerManager::intersectLayers(LayerId inputId, LayerId maskId,
+                                      const std::string& outPath) {
+    const LayerInfo input = getLayerInfo(inputId);  // LayerNotFound si inconnu
+    const LayerInfo mask = getLayerInfo(maskId);
+    for (const LayerInfo* info : {&input, &mask}) {
+        if (info->kind != LayerKind::Vector || info->source.type != SourceType::File) {
+            throw Error("Intersection : seules les couches vectorielles issues d'un fichier sont gérées");
+        }
+    }
+    Intersection().compute(input.source, mask.source, outPath);
+    return importLayer(outPath);  // le résultat devient une couche, événement Added
+}
+
+LayerId LayerManager::extrudeLayer(LayerId id, const std::string& heightField,
+                                   float defaultHeight) {
+    const LayerEntry& source = impl_->registry.get(id);  // LayerNotFound si inconnu
+    if (source.info.kind != LayerKind::Vector || source.vector.polygons.empty()) {
+        throw Error("Extrusion : la couche " + std::to_string(id) + " n'a pas de polygones");
+    }
+
+    // Tout est calculé AVANT de toucher au registre : un échec ne laisse aucune trace.
+    LayerEntry entry;
+    entry.vector = extrude(source.vector, heightField, defaultHeight);
+    entry.info = source.info;  // même source, même emprise, même nombre d'objets
+    entry.info.name = source.info.name + " 3D";
+
+    const LayerId newId = impl_->registry.add(std::move(entry));
+    impl_->emit(LayerEventType::Added, newId);
+    return newId;
+}
+LayerId LayerManager::centroides(
+    LayerId id,
+    const std::string& outPath) {
+        LayerInfo couche = getLayerInfo(id);
+        if (couche.kind == LayerKind::Vector) {
+            vecteurCentroides centroides;
+            centroides.compute(couche.source, outPath);
+            return importLayer(outPath);
+        } else {
+            throw Error ("La couche doit être vectorielle");
+        }
+    }
+
+LayerId LayerManager::multiple2unique(
+    LayerId id,
+    const std::string& outPath) {
+        LayerInfo couche = getLayerInfo(id);
+        if (couche.kind == LayerKind::Vector) {
+            vecteurMultipleToUnique uniqueGeom;
+            uniqueGeom.compute(couche.source, outPath);
+            return importLayer(outPath);
+        } else {
+            throw Error ("La couche doit être vectorielle");
+        }
+    }
+
+LayerId LayerManager::tampon(
+    LayerId id,
+    double distance,
+    const std::string& outPath) {
+        LayerInfo couche = getLayerInfo(id);
+        if (couche.kind == LayerKind::Vector) {
+            ZoneTampon tampon;
+            tampon.compute(couche.source, distance, outPath);
+            return importLayer(outPath);
+        } else {
+            throw Error ("La couche doit être vectorielle");
+        }
+    }
 }  // namespace geoback

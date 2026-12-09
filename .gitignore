@@ -65,6 +65,9 @@ vcpkg_installed/
 
 # test output & cache
 tests/
+!tests/
+tests/*
+!tests/test_zone_tampon.cpp
 .cache/
 
 .vscode/

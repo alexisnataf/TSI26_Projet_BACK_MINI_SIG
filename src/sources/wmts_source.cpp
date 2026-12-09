@@ -8,8 +8,11 @@
 #include <ogr_spatialref.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cmath>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace geoback {
 
@@ -121,50 +124,45 @@ RasterData loadWmts(const SourceDescriptor& source) {
                           lastGdalError("unknown error") + ")");
     }
 
-    // 3. Read into an interleaved RGBA buffer (opaque alpha if the source has none)
+    // 3. Read the bands, like the WMS: one float array per band (R, G, B, then alpha).
+    //    -dstalpha above guarantees an alpha band, so a colour layer has 4 bands.
     RasterData image;
     image.width = outW;
     image.height = outH;
-    //image.pixels.assign(static_cast<std::size_t>(outW) * outH * 4, 255);
-
-
-    GDALRasterBand *poBand;
-    for (int band=1;band<image.layer_count+1;band++){
-        image.pixels.push_back({});
-        image.pixels[band-1].assign(static_cast<std::size_t>(image.width) * image.height ,255);
-        poBand = warped->GetRasterBand(band);
-        GDALDataType datatype = poBand->GetRasterDataType();
-        const CPLErr err = poBand->RasterIO(
-            GF_Read,
-            0, 0,
-            image.width, image.height,
-            image.pixels[band-1].data(),
-            image.width, image.height,
-            datatype,
+    image.layer_count = warped->GetRasterCount();  // BEFORE the loop, otherwise it does not run
+    const std::size_t bandSize = static_cast<std::size_t>(outW) * outH;
+    for (int band = 1; band <= image.layer_count; ++band) {
+        image.pixels.emplace_back(bandSize, 0.0f);
+        const CPLErr status = warped->GetRasterBand(band)->RasterIO(
+            GF_Read, 0, 0, outW, outH, image.pixels[band - 1].data(), outW, outH,
+            GDT_Float32,  // type of the destination ARRAY (float), not of the image
             0, 0);
+        if (status != CE_None) {
+            throw SourceError("Could not read the WMTS tiles (" +
+                              lastGdalError("unknown error") + ")");
+        }
+    }
 
-    image.layer_count=warped->GetRasterCount();
+    // Grayscale layer (1 band + alpha): expand to R=G=B so the result is always RGBA.
+    if (image.layer_count == 2) {
+        std::vector<float> grey = image.pixels[0];
+        std::vector<float> alpha = std::move(image.pixels[1]);
+        image.pixels.clear();
+        image.pixels.push_back(grey);
+        image.pixels.push_back(grey);
+        image.pixels.push_back(std::move(grey));
+        image.pixels.push_back(std::move(alpha));
+        image.layer_count = 4;
+    }
 
-
-    double geotransform[6];
-    warped->GetGeoTransform(geotransform); //Récupération des coordonnées du raster
-
-    image.x_upper_left=geotransform[0];
-    image.y_upper_left=geotransform[3];
-    image.we_resolution=geotransform[1];
-    image.ns_resolution=geotransform[5];
-
-    // const int bands = std::min(warped->GetRasterCount(), 4);
-    // int bandMap[4] = {1, 2, 3, 4};
-    // const CPLErr status = warped->RasterIO(
-    //     GF_Read, 0, 0, outW, outH, image.pixels.data(), outW, outH, GDT_Byte, bands, bandMap,
-    //     /*pixelSpace*/ 4, /*lineSpace*/ static_cast<GSpacing>(4) * outW, /*bandSpace*/ 1, nullptr);
-    // if (status != CE_None) {
-    //     throw SourceError("Could not read the WMTS tiles (" +
-    //                       lastGdalError("unknown error") + ")");
-    // }
-
+    // 4. Georeferencing: the image covers exactly the requested extent (same as the WMS).
     for (int i = 0; i < 4; ++i) image.extent[i] = source.bbox[i];
+    image.x_upper_left = minX;
+    image.y_upper_left = maxY;
+    image.we_resolution = (maxX - minX) / outW;    // pixel width
+    image.ns_resolution = -(maxY - minY) / outH;   // negative: rows go down
+    image.row_rotation = 0.0;
+    image.column_rotation = 0.0;
     OGRSpatialReference lambert93;
     lambert93.importFromEPSG(2154);
     char* wkt = nullptr;
@@ -173,5 +171,4 @@ RasterData loadWmts(const SourceDescriptor& source) {
     return image;
 }
 
-} 
-} // namespace geoback
+}  // namespace geoback

@@ -7,7 +7,9 @@
 #include "geoback/source_descriptor.h"
 #include "geoback/types.h"
 #include "geoback/vector_data.h"
-
+#include "geoback/zoneTampon.h"
+#include "geoback/vecteurCentroides.h"
+#include "geoback/vecteurMultipleToUnique.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -64,6 +66,19 @@ public:
     // fichiers existants ne sont jamais écrasés. N'émet aucun événement.
     // Erreurs : LayerNotFound, ExportError (rien n'est laissé sur le disque).
     void exportLayer(LayerId id, const std::string& outPath) const;
+    LayerId intersectLayers(LayerId inputId, LayerId maskId, const std::string& outPath);
+    LayerId tampon(LayerId id, double distance, const std::string& outPath);
+    LayerId centroides(LayerId id, const std::string& outPath);
+    LayerId multiple2unique(LayerId id, const std::string& outPath);
+
+    // Extrusion 2,5D des bâtiments : crée une NOUVELLE couche 3D à partir d'une couche
+    // de polygones (ex. BDTOPO_V3:batiment en WFS) et émet Added. Chaque polygone devient
+    // un toit à la hauteur lue dans `heightField` + des murs verticaux, dans `polygons`
+    // (GL_TRIANGLES, z = hauteur en mètres). Hauteur absente ou illisible : defaultHeight.
+    // La couche d'origine n'est pas modifiée. Erreurs : LayerNotFound, Error si la couche
+    // n'est pas vectorielle ou n'a pas de polygones.
+    LayerId extrudeLayer(LayerId id, const std::string& heightField = "hauteur",
+                         float defaultHeight = 3.0f);
 
 private:
     class Impl;  // cache GDAL et le registre : le frontend n'en dépend pas

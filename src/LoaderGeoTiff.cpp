@@ -13,16 +13,27 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
 
     const char* pszFilename = file_path.c_str();
     GDALDatasetUniquePtr poDataset;
+<<<<<<< HEAD
     geoback::ensureGdalRegistered(); // Permet de ne charger GDAL qu'une fois mais l'import de la fonction ne marche pas pour une raison que je ne comprends pas, idéallement il faudrait décommenter cette ligne et suprrimer la suivante
     //GDALAllRegister();
+=======
+    geoback::ensureGdalRegistered(); 
+>>>>>>> e7ce6dcc69243c4f780f7eb80c0ae42899a160a7
     const GDALAccess eAccess = GA_ReadOnly;
     poDataset = GDALDatasetUniquePtr(GDALDataset::FromHandle(GDALOpen( pszFilename, eAccess)));
     
 
     //////////////////////Récupère les différents paramètres du fichier//////////////////////
+    
     geoback::RasterData data;
+
+    data.layer_count=poDataset->GetRasterCount();
     data.width = poDataset->GetRasterXSize();
     data.height = poDataset->GetRasterYSize();
+    if (data.layer_count == 0 || data.width == 0 || data.height==0) {
+        throw geoback::SourceError("Image Raster vide : " + file_path);
+    }
+    
 
     
 
@@ -31,7 +42,7 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
         if (srs->exportToWkt(&wkt) == OGRERR_NONE && wkt) data.crsWkt = wkt;
         CPLFree(wkt);
     }
-    data.layer_count=poDataset->GetRasterCount();
+    
 
 
     double geotransform[6];
@@ -41,6 +52,8 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
     data.y_upper_left=geotransform[3];
     data.we_resolution=geotransform[1];
     data.ns_resolution=geotransform[5];
+    data.row_rotation=geotransform[2];
+    data.column_rotation=geotransform[4];
 
 
 
@@ -54,20 +67,20 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
         data.pixels.push_back({});
         data.pixels[band-1].assign(static_cast<std::size_t>(data.width) * data.height ,255);
         poBand = poDataset->GetRasterBand(band);
-        GDALDataType datatype = poBand->GetRasterDataType();
+        //GDALDataType datatype = poBand->GetRasterDataType();
         const CPLErr err = poBand->RasterIO(
             GF_Read,
             0, 0,
             data.width, data.height,
             data.pixels[band-1].data(),
             data.width, data.height,
-            datatype,
+            GDT_Float32,
             0, 0);
-        // Vérifie si le fichier a pu s'ouvrir, comme pour la ligne au début à décommenter si arriver à importer la fonction depuis gdal_utils.h
-        // if (err != CE_None) { 
-        //     throw geoback::SourceError("Lecture de l'image impossible : " + file_path + " (" +
-        //                       geoback::lastGdalError("erreur de chargement") + ")");
-        // }
+        
+        if (err != CE_None) { 
+            throw geoback::SourceError("Lecture de l'image impossible : " + file_path + " (" +
+                              geoback::lastGdalError("erreur de chargement") + ")");
+        }
     
     }  
     return data;
