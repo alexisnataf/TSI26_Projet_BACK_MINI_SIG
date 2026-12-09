@@ -13,8 +13,8 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
 
     const char* pszFilename = file_path.c_str();
     GDALDatasetUniquePtr poDataset;
-    //geoback::ensureGdalRegistered(); // Permet de ne charger GDAL qu'une fois mais l'import de la fonction ne marche pas pour une raison que je ne comprends pas, idéallement il faudrait décommenter cette ligne et suprrimer la suivante
-    GDALAllRegister();
+    geoback::ensureGdalRegistered(); // Permet de ne charger GDAL qu'une fois mais l'import de la fonction ne marche pas pour une raison que je ne comprends pas, idéallement il faudrait décommenter cette ligne et suprrimer la suivante
+    //GDALAllRegister();
     const GDALAccess eAccess = GA_ReadOnly;
     poDataset = GDALDatasetUniquePtr(GDALDataset::FromHandle(GDALOpen( pszFilename, eAccess)));
     
