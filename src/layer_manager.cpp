@@ -227,7 +227,25 @@ void LayerManager::save(std::string FilePath){
     //Writes data in savefile
 
     for (LayerInfo layer : listLayers()){
-        savefile<<"Type"<<"\n";
+        //Type de donnée
+        switch(layer.source.type){
+        case SourceType::File:
+            savefile<<"file\n";
+            break;
+        case SourceType::Wfs:
+            savefile<<"wfs\n";
+            break;
+        case SourceType::Wms:
+            savefile<<"wms\n";
+            break;
+        case SourceType::Wmts:
+            savefile<<"wmts\n";
+            break;
+        case SourceType::GeoTiffFile:
+            savefile<<"geotiff\n";
+            break;
+        }
+        //Fichier source
         savefile<<layer.source.location<<"\n";
     }
 
