@@ -50,6 +50,11 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
     data.row_rotation=geotransform[2];
     data.column_rotation=geotransform[4];
 
+    ///Calcul de l'emprise (exact uniquement pour des images avec des paramètres de rotation nuls)////
+    data.extent[0] = data.x_upper_left;
+    data.extent[1] = data.y_upper_left;
+    data.extent[2] = data.x_upper_left+data.width*data.we_resolution;
+    data.extent[3] = data.y_upper_left+data.height*data.ns_resolution;
 
 
     ///////////////////////////Récupération des pixels/////////////////////////////////
@@ -62,6 +67,11 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
         data.pixels.push_back({});
         data.pixels[band-1].assign(static_cast<std::size_t>(data.width) * data.height ,255);
         poBand = poDataset->GetRasterBand(band);
+        double adfMinMax[2];
+        poBand->ComputeRasterMinMax(TRUE,adfMinMax);
+        data.pixels_min.push_back(adfMinMax[0]);
+        data.pixels_max.push_back(adfMinMax[1]);
+
         //GDALDataType datatype = poBand->GetRasterDataType();
         const CPLErr err = poBand->RasterIO(
             GF_Read,
