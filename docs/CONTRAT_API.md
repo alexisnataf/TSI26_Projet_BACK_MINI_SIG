@@ -86,6 +86,7 @@ Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
 
 | Date | Changement |
 |---|---|
+| 2026-12-10 | **Comportement** : `importLayer` accepte un fichier CityGML (bâtiments 3D, sans base de données), rendu comme une couche vectorielle de polygones ; `exportLayer` refuse une telle couche (`ExportError`). Aucune signature ni valeur d'énumération ajoutée. Voir `citygml.md`. |
 | 2026-12-09 | **Ajouté** `LayerManager::extrudeLayer(id, heightField, defaultHeight)` : extrusion 2,5D des bâtiments (nouvelle couche 3D). |
 | 2026-12-08| **Modifié** `RasterData`, modification du contenu de `pixels` et ajout de `layer_count`,`x_upper_left`, `y_upper_left`,`we_resolution`,`ns_resolution`,`row_rotation`,`column_rotation` **Ajouté** `GeoTiffFile` dans `SourceDescriptor type` |
 | 2026-12-07 | **Ajouté** `GeometryType` (`types.h`) et le champ `LayerInfo::geometryType` (valeur par défaut `None`). Ajout seul : le code existant du front compile sans changement. |
