@@ -234,22 +234,45 @@ void LayerManager::save(std::string FilePath){
         switch(layer.source.type){
         case SourceType::File:
             savefile<<"file\n";
+            savefile<<layer.source.location<<"\n";
             break;
         case SourceType::Wfs:
             savefile<<"wfs\n";
+            savefile<<layer.source.location<<"\n";
+            savefile<<layer.source.layerName<<"\n";
+            savefile<<layer.source.bbox[0]<<"\n";
+            savefile<<layer.source.bbox[1]<<"\n";
+            savefile<<layer.source.bbox[2]<<"\n";
+            savefile<<layer.source.bbox[3]<<"\n";
             break;
         case SourceType::Wms:
             savefile<<"wms\n";
+            savefile<<layer.source.location<<"\n";
+            savefile<<layer.source.layerName<<"\n";
+            savefile<<layer.source.imageWidth<<"\n";
+            savefile<<layer.source.imageHeight<<"\n";
+            savefile<<layer.source.bbox[0]<<"\n";
+            savefile<<layer.source.bbox[1]<<"\n";
+            savefile<<layer.source.bbox[2]<<"\n";
+            savefile<<layer.source.bbox[3]<<"\n";
             break;
         case SourceType::Wmts:
             savefile<<"wmts\n";
+            savefile<<layer.source.location<<"\n";
+            savefile<<layer.source.layerName<<"\n";
+            savefile<<layer.source.imageWidth<<"\n";
+            savefile<<layer.source.imageHeight<<"\n";
+            savefile<<layer.source.bbox[0]<<"\n";
+            savefile<<layer.source.bbox[1]<<"\n";
+            savefile<<layer.source.bbox[2]<<"\n";
+            savefile<<layer.source.bbox[3]<<"\n";
             break;
         case SourceType::GeoTiffFile:
             savefile<<"geotiff\n";
+            savefile<<layer.source.location<<"\n";
             break;
         }
-        //Source file
-        savefile<<layer.source.location<<"\n";
+        
     }
 
     //Close savefile
@@ -269,6 +292,13 @@ void LayerManager::load(std::string FilePath){
     ///Initialize string lines for reading data
     std::string type;
     std::string location;
+    std::string layerName;
+    int imageWidth;
+    int imageHeight;
+    double bbox0;
+    double bbox1;
+    double bbox2;
+    double bbox3; 
 
     for (int i=0;i<layers;i++){
         savefile>>type;
@@ -279,23 +309,68 @@ void LayerManager::load(std::string FilePath){
         if (type == "file"){
             std::cout<<"This is a shapefile\n";
             source = SourceDescriptor::file(location);
-            importLayer(source);
         }
         else if (type == "wfs"){
             std::cout<<"This is a wfs flux\n";
+            savefile>>layerName;
+            savefile>>bbox0;
+            savefile>>bbox1;
+            savefile>>bbox2;
+            savefile>>bbox3;
+            source = SourceDescriptor::wfs(
+                location,
+                layerName,
+                bbox0,
+                bbox1,
+                bbox2,
+                bbox3
+            );
         }
         else if (type == "wms"){
             std::cout<<"This is a wms flux\n";
+            savefile>>layerName;
+            savefile>>imageWidth;
+            savefile>>imageHeight;
+            savefile>>bbox0;
+            savefile>>bbox1;
+            savefile>>bbox2;
+            savefile>>bbox3;
+            source = SourceDescriptor::wms(
+                location,
+                layerName,
+                bbox0,
+                bbox1,
+                bbox2,
+                bbox3,
+                imageWidth,
+                imageHeight
+            );
         }
         else if (type == "wmts"){
             std::cout<<"This is a wmts flux\n";
+            savefile>>layerName;
+            savefile>>imageWidth;
+            savefile>>imageHeight;
+            savefile>>bbox0;
+            savefile>>bbox1;
+            savefile>>bbox2;
+            savefile>>bbox3;
+            source = SourceDescriptor::wmts(
+                location,
+                layerName,
+                bbox0,
+                bbox1,
+                bbox2,
+                bbox3,
+                imageWidth,
+                imageHeight
+            );
         }
         else if (type == "geotiff"){
             std::cout<<"This is a geotiff file\n";
             source = SourceDescriptor::GeoTiffFile(location);
-            importLayer(source);
         }
-        
+        importLayer(source);
 
         }
 }
