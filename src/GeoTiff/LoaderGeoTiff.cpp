@@ -50,6 +50,11 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
     data.row_rotation=geotransform[2];
     data.column_rotation=geotransform[4];
 
+    ///Calcul de l'emprise (exact uniquement pour des images avec des paramètres de rotation nuls)////
+    data.extent[0] = data.x_upper_left;
+    data.extent[1] = data.y_upper_left;
+    data.extent[2] = data.x_upper_left+data.width*data.we_resolution;
+    data.extent[3] = data.y_upper_left+data.height*data.ns_resolution;
 
 
     ///////////////////////////Récupération des pixels/////////////////////////////////
