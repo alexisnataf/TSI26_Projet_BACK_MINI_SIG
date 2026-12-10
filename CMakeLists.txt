@@ -43,11 +43,8 @@ if(PROJECT_IS_TOP_LEVEL)
     geoback_internal_test(test_vector_loader)
     geoback_internal_test(test_layer_manager)
     geoback_internal_test(test_vector_exporter)
-<<<<<<< HEAD
     geoback_internal_test(test_citygml_loader)
-=======
     geoback_internal_test(test_vecteur_rectangle_emprise)
->>>>>>> 92882783ccfdb6e9aa9d757aaeb7f870d85bbb66
     geoback_internal_test(testGeoTiff)
     geoback_internal_test(test_shapefile)  # manuel : ./test_shapefile fichier.shp [sortie.shp]
     #geoback_internal_test (test_intersection)

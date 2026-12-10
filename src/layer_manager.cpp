@@ -2,6 +2,7 @@
 #include "sources/wfs_source.h"
 #include "sources/wms_source.h"
 #include "sources/wmts_source.h"
+#include "citygml/citygml_loader.h"
 #include "registry/layer_registry.h"
 #include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
