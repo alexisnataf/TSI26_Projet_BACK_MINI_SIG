@@ -256,6 +256,8 @@ void LayerManager::save(std::string FilePath){
     savefile.close();
 }
 
+
+
 void LayerManager::load(std::string FilePath){
     ///Open save file
     std::ifstream savefile(FilePath);
@@ -272,6 +274,15 @@ void LayerManager::load(std::string FilePath){
         savefile>>type;
         savefile>>location;
         std::cout<<"Fichier de type "<<type<<" dans le fichier "<<location<<"\n";
-    }
+
+        ///Conversion of strings to ints for using switch
+        //Type read in the file
+        if (type == "file"){std::cout<<"This is a shapefile\n";}
+        else if (type == "wfs"){std::cout<<"This is a wfs flux\n";}
+        else if (type == "wms"){std::cout<<"This is a wms flux\n";}
+        else if (type == "wmts"){std::cout<<"This is a wmts flux\n";}
+        else if (type == "geotiff"){std::cout<<"This is a geotiff file\n";}
+        SourceDescriptor source;
+        }
 }
 }  // namespace geoback
