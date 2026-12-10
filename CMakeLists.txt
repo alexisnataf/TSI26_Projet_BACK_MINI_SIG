@@ -48,6 +48,7 @@ if(PROJECT_IS_TOP_LEVEL)
     geoback_internal_test(test_shapefile)  # manuel : ./test_shapefile fichier.shp [sortie.shp]
     #geoback_internal_test (test_intersection)
     geoback_internal_test(test_extrusion)
+    geoback_internal_test(test_radius_selection)
     #geoback_internal_test (test_intersection)
     geoback_internal_test(test_zone_tampon)  # manuel : ./test_zone_tampon entree.shp sortie.shp
     #geoback_internal_test(test_vecteur_centroides)
@@ -58,6 +59,7 @@ if(PROJECT_IS_TOP_LEVEL)
     add_test(NAME test_vector_exporter COMMAND test_vector_exporter)
     add_test(NAME test_vecteur_rectangle_emprise COMMAND test_vecteur_rectangle_emprise)
     add_test(NAME test_extrusion COMMAND test_extrusion)
+    add_test(NAME test_radius_selection COMMAND test_radius_selection)
     #add_test(NAME test_intersection COMMAND test_intersection)
 
     # Comme le frontend : uniquement la cible geoback, donc ni src/ ni les en-têtes GDAL.
