@@ -9,6 +9,7 @@
 #include "geoback/intersection.h"
 #include "geoback/vecteurRectangleEmprise.h"
 #include "GeoTiff/LoaderGeoTiff.h"
+
 #include <filesystem>
 #include <utility>
 #include <iostream>
@@ -115,7 +116,7 @@ LayerInfo LayerManager::getLayerInfo(LayerId id) const {
     return impl_->registry.get(id).info;
 }
 
-VectorData& LayerManager::getVectorData(LayerId id) {
+const VectorData& LayerManager::getVectorData(LayerId id) const {
     return impl_->registry.get(id).vector;
 }
 
@@ -127,8 +128,8 @@ void LayerManager::exportLayer(LayerId id, const std::string& outPath) const {
     VectorExporter::exportShapefile(entry.info.source, entry.vector.table, outPath);
 }
 
-RasterData& LayerManager::getRasterData(LayerId id) {
-    LayerEntry& entry = impl_->registry.get(id);  // LayerNotFound si inconnu
+const RasterData& LayerManager::getRasterData(LayerId id) const {
+    const LayerEntry& entry = impl_->registry.get(id);  // LayerNotFound si inconnu
     if (entry.info.kind != LayerKind::Raster) {
         throw Error("La couche " + std::to_string(id) + " n'est pas un raster");
     }
