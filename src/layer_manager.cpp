@@ -84,7 +84,12 @@ LayerId LayerManager::importLayer(const SourceDescriptor& source) {
         // Couche vectorielle : fichier ou WFS
         if (source.type == SourceType::Wfs) {
             entry.vector = loadWfs(source);
-        } else {
+        }
+        else if (isCityGmlFile(source.location)){
+            // CityGML : lecteur dédié (bâtiments 3D), pas le pilote GML de GDAL
+            entry.vector = loadCityGml(source.location);
+        }
+        else {
             entry.vector = VectorLoader().load(source.location, source.layerName);
         }
         entry.info.kind = LayerKind::Vector;
@@ -124,6 +129,10 @@ void LayerManager::exportLayer(LayerId id, const std::string& outPath) const {
     const LayerEntry& entry = impl_->registry.get(id);  // LayerNotFound si inconnu
     if (entry.info.kind != LayerKind::Vector) {
         throw ExportError("Seules les couches vectorielles s'exportent en shapefile");
+    }
+    if (entry.info.source.type == SourceType::File && isCityGmlFile(entry.info.source.location)) {
+        // L'export relit la source avec le pilote GML de GDAL, qui ne voit pas les mêmes objets.
+        throw ExportError("L'export en shapefile d'une couche CityGML n'est pas géré"); 
     }
     VectorExporter::exportShapefile(entry.info.source, entry.vector.table, outPath);
 }
