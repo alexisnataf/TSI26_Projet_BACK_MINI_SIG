@@ -224,10 +224,13 @@ void LayerManager::save(std::string FilePath){
     //Create and open save file (overwrites the file if it already exists)
     std::ofstream savefile(FilePath);
 
+    //Amount of layers to save
+    savefile<<listLayers().size()<<"\n";
+
     //Writes data in savefile
 
     for (LayerInfo layer : listLayers()){
-        //Type de donnée
+        //Data type
         switch(layer.source.type){
         case SourceType::File:
             savefile<<"file\n";
@@ -245,11 +248,30 @@ void LayerManager::save(std::string FilePath){
             savefile<<"geotiff\n";
             break;
         }
-        //Fichier source
+        //Source file
         savefile<<layer.source.location<<"\n";
     }
 
     //Close savefile
     savefile.close();
+}
+
+void LayerManager::load(std::string FilePath){
+    ///Open save file
+    std::ifstream savefile(FilePath);
+
+    ///Get amount of layers to load
+    int layers;
+    savefile>>layers;
+
+    ///Initialize string lines for reading data
+    std::string type;
+    std::string location;
+
+    for (int i=0;i<layers;i++){
+        savefile>>type;
+        savefile>>location;
+        std::cout<<"Fichier de type "<<type<<" dans le fichier "<<location<<"\n";
+    }
 }
 }  // namespace geoback
