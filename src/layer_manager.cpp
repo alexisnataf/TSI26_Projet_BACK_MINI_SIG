@@ -225,11 +225,9 @@ void LayerManager::save(std::string FilePath){
     std::ofstream savefile(FilePath);
 
     //Writes data in savefile
-    savefile<<"Test\n";
-    savefile<<"Test 2\n";
 
-    //savefile<<listLayers()[0].source.location<<"\n";
     for (LayerInfo layer : listLayers()){
+        savefile<<"Type"<<"\n";
         savefile<<layer.source.location<<"\n";
     }
 

@@ -1,5 +1,6 @@
-Test
-Test 2
-/tmp/geoback_test_1356907454/lines.shp
+Type
+/tmp/geoback_test_2387757961/lines.shp
+Type
 data/flood.tif
-/tmp/geoback_test_1356907454/points.shp
+Type
+/tmp/geoback_test_2387757961/points.shp
