@@ -29,6 +29,7 @@ installé sur la machine, car `geoback` s'y lie.
 | `listLayers()` | `std::vector<LayerInfo>` dans l'ordre d'import | |
 | `getLayerInfo(id)` | métadonnées | `LayerNotFound` |
 | `getVectorData(id)` | `const VectorData&`, valable jusqu'à la suppression | `LayerNotFound` |
+| `extrudeLayer(id, heightField = "hauteur", defaultHeight = 3)` | nouvelle couche 3D (toits + murs dans `polygons`, z = hauteur en m) ; émet `Added` | `LayerNotFound`, `Error` si pas de polygones |
 | `getRasterData(id)` | `const RasterData&` d'une couche raster, valable jusqu'à la suppression | `LayerNotFound`, `Error` si ce n'est pas un raster |
 | `exportLayer(id, outPath)` | écrit un **nouveau** shapefile (`.shp`) ; aucun événement ; couches vectorielles seulement | `LayerNotFound`, `ExportError` |
 | `IntersectLayer(inputId, maskId, outPath)` | Réalise une intersection entre deux couches et sort un fichier en sortie |
@@ -85,6 +86,7 @@ Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
 
 | Date | Changement |
 |---|---|
+| 2026-12-09 | **Ajouté** `LayerManager::extrudeLayer(id, heightField, defaultHeight)` : extrusion 2,5D des bâtiments (nouvelle couche 3D). |
 | 2026-12-08| **Modifié** `RasterData`, modification du contenu de `pixels` et ajout de `layer_count`,`x_upper_left`, `y_upper_left`,`we_resolution`,`ns_resolution`,`row_rotation`,`column_rotation` **Ajouté** `GeoTiffFile` dans `SourceDescriptor type` |
 | 2026-12-07 | **Ajouté** `GeometryType` (`types.h`) et le champ `LayerInfo::geometryType` (valeur par défaut `None`). Ajout seul : le code existant du front compile sans changement. |
 | 2026-12-04 | **Ajouté** `LayerKind::Raster`, `RasterData` (`raster_data.h`), `SourceType::Wms`, `SourceDescriptor::wms(...)`, `imageWidth`/`imageHeight`, `LayerManager::getRasterData(id)`. `exportLayer` lance `ExportError` sur une couche raster. |
