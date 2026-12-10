@@ -1,0 +1,7 @@
+3
+file
+/tmp/geoback_test_701132022/lines.shp
+geotiff
+data/flood.tif
+file
+/tmp/geoback_test_701132022/points.shp

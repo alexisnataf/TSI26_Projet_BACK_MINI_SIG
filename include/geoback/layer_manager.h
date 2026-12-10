@@ -81,6 +81,9 @@ public:
     LayerId extrudeLayer(LayerId id, const std::string& heightField = "hauteur",
                          float defaultHeight = 3.0f);
 
+    void save(std::string SaveFile); // Saves the project in a file
+    void load(std::string SaveFile);
+
 private:
     class Impl;  // cache GDAL et le registre : le frontend n'en dépend pas
     std::unique_ptr<Impl> impl_;

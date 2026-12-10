@@ -125,6 +125,12 @@ int main() {
     manager.removeLayer(reimported);
     events.resize(4);
 
+    std::cout<<"--- Save the project ---\n";
+    manager.save("data/savefile.txt");
+
+    std::cout<<"--- Load the project ---\n";
+    manager.load("data/savefile.txt");
+
     std::cout << "--- Désabonnement ---\n";
     manager.setListener({});
     manager.removeLayer(points);
