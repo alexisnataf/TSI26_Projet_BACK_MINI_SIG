@@ -67,6 +67,11 @@ geoback::RasterData LoaderGeoTiff::load(std::string file_path){
         data.pixels.push_back({});
         data.pixels[band-1].assign(static_cast<std::size_t>(data.width) * data.height ,255);
         poBand = poDataset->GetRasterBand(band);
+        double adfMinMax[2];
+        poBand->ComputeRasterMinMax(TRUE,adfMinMax);
+        data.pixels_min.push_back(adfMinMax[0]);
+        data.pixels_max.push_back(adfMinMax[1]);
+
         //GDALDataType datatype = poBand->GetRasterDataType();
         const CPLErr err = poBand->RasterIO(
             GF_Read,

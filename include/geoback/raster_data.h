@@ -24,6 +24,8 @@ struct RasterData {
     double ns_resolution; // Résolution nord sud des pixels du raster
     double row_rotation; // Rotation des lignes de l'image (0 si nord vers le haut)
     double column_rotation; // Rotation des colonnes de l'image (0 si nord vers le haut)
+    std::vector<float> pixels_min;
+    std::vector<float> pixels_max;
 };
 
 }  // namespace geoback
