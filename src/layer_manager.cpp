@@ -228,7 +228,10 @@ void LayerManager::save(std::string FilePath){
     savefile<<"Test\n";
     savefile<<"Test 2\n";
 
-    
+    //savefile<<listLayers()[0].source.location<<"\n";
+    for (LayerInfo layer : listLayers()){
+        savefile<<layer.source.location<<"\n";
+    }
 
     //Close savefile
     savefile.close();

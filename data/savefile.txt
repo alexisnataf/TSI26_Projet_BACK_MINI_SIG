@@ -1,2 +1,5 @@
 Test
 Test 2
+/tmp/geoback_test_1356907454/lines.shp
+data/flood.tif
+/tmp/geoback_test_1356907454/points.shp
