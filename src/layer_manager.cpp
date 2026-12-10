@@ -9,7 +9,6 @@
 #include "geoback/intersection.h"
 #include "geoback/vecteurRectangleEmprise.h"
 #include "GeoTiff/LoaderGeoTiff.h"
-#include "GeoTiff/LoaderGeoTiff.h"
 
 #include <filesystem>
 #include <utility>
