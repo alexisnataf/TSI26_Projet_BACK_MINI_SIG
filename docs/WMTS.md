@@ -17,13 +17,34 @@ try {
         "ORTHOIMAGERY.ORTHOPHOTOS", 842000, 6516000, 844000, 6517000, 1024, 512));
 
     const geoback::RasterData& image = manager.getRasterData(id);
-    // image.pixels: RGBA, first row = top (north); image.extent / image.crsWkt: where it goes
-    // glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image.width, image.height, 0,
-    //              GL_RGBA, GL_UNSIGNED_BYTE, image.pixels.data());
+    // image.pixels[b]: one float array per band (0 = R, 1 = G, 2 = B, 3 = alpha), values 0..255,
+    // width * height values, first row = top (north). image.extent / image.crsWkt: where it goes.
+    // For an OpenGL texture the bands must be interleaved into bytes, see below.
 } catch (const geoback::Error& e) {
     // unreachable server, unknown layer, invalid extent or size...
 }
 ```
+
+### Building an OpenGL texture
+
+`RasterData` stores one float array per band (the format shared by the WMS, WMTS and GeoTIFF), so an
+RGBA texture needs one conversion step. A colour WMTS layer has 4 bands (alpha is always present):
+
+```cpp
+std::vector<unsigned char> rgba(static_cast<size_t>(image.width) * image.height * 4);
+for (size_t i = 0; i < static_cast<size_t>(image.width) * image.height; ++i)
+    for (int b = 0; b < 4; ++b)
+        rgba[i * 4 + b] = static_cast<unsigned char>(image.pixels[b][i]);
+glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image.width, image.height, 0,
+             GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+```
+
+Georeferencing (same fields as the WMS and the GeoTIFF loader): `x_upper_left`, `y_upper_left`,
+`we_resolution` (pixel width), `ns_resolution` (pixel height, **negative**), `row_rotation` and
+`column_rotation` (0: north is up). Check `layer_count` rather than assuming 4.
+
+### Behaviour
 
 - Same contract as the WMS (`SourceDescriptor::wms`): the layer has `LayerKind::Raster` and is read with
   `getRasterData`. The caller picks a width/height matching the extent's proportions (otherwise the image

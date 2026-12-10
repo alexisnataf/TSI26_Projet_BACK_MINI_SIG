@@ -44,7 +44,10 @@ if(PROJECT_IS_TOP_LEVEL)
     geoback_internal_test(test_layer_manager)
     geoback_internal_test(test_vector_exporter)
     geoback_internal_test(test_vecteur_rectangle_emprise)
+    geoback_internal_test(testGeoTiff)
     geoback_internal_test(test_shapefile)  # manuel : ./test_shapefile fichier.shp [sortie.shp]
+    #geoback_internal_test (test_intersection)
+    geoback_internal_test(test_extrusion)
     #geoback_internal_test (test_intersection)
     geoback_internal_test(test_zone_tampon)  # manuel : ./test_zone_tampon entree.shp sortie.shp
     #geoback_internal_test(test_vecteur_centroides)
@@ -54,6 +57,8 @@ if(PROJECT_IS_TOP_LEVEL)
     add_test(NAME test_layer_manager COMMAND test_layer_manager)
     add_test(NAME test_vector_exporter COMMAND test_vector_exporter)
     add_test(NAME test_vecteur_rectangle_emprise COMMAND test_vecteur_rectangle_emprise)
+    add_test(NAME test_extrusion COMMAND test_extrusion)
+    #add_test(NAME test_intersection COMMAND test_intersection)
 
     # Comme le frontend : uniquement la cible geoback, donc ni src/ ni les en-têtes GDAL.
     add_executable(test_public_headers tests/test_public_headers.cpp)
@@ -64,12 +69,4 @@ if(PROJECT_IS_TOP_LEVEL)
     add_executable(test_version tests/test_version.cpp)
     target_link_libraries(test_version PRIVATE geoback)
     add_test(NAME test_version COMMAND test_version)
-
-    # Test manuel du lecteur GeoTIFF (chemin du fichier écrit dans le test, pas dans ctest).
-    # Il inclut LoaderGeoTiff.cpp directement : on le lie donc à GDAL seul, pas à geoback.
-    add_executable(test_geotiff tests/testGeoTiff.cpp src/common/gdal_utils.cpp)
-    target_link_libraries(test_geotiff PRIVATE GDAL::GDAL)
-    target_include_directories(test_geotiff PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
 endif()
