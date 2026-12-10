@@ -7,7 +7,7 @@
 #include "vector/vector_loader.h"
 #include "geoback/intersection.h"
 #include "geoback/vecteurRectangleEmprise.h"
-#include "GeoTiff/LoaderGeoTiff.h"
+#include "LoaderGeoTiff.h"
 
 #include <filesystem>
 #include <utility>
