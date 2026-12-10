@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <utility>
 #include <iostream>
+#include <fstream>
 #include <type_traits>
 
 namespace geoback {
@@ -218,4 +219,18 @@ LayerId LayerManager::rectangle(
             throw Error ("La couche doit être vectorielle");
         }
     }
+
+void LayerManager::save(std::string FilePath){
+    //Create and open save file (overwrites the file if it already exists)
+    std::ofstream savefile(FilePath);
+
+    //Writes data in savefile
+    savefile<<"Test\n";
+    savefile<<"Test 2\n";
+
+    
+
+    //Close savefile
+    savefile.close();
+}
 }  // namespace geoback
