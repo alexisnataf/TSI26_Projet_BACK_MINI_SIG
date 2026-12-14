@@ -1,7 +1,10 @@
 3
 file
-/tmp/geoback_test_3419153460/lines.shp
+1
+/tmp/geoback_test_2163916670/lines.shp
 file
-/tmp/geoback_test_3419153460/points.shp
+0
+/tmp/geoback_test_2163916670/points.shp
 geotiff
+0
 data/flood.tif

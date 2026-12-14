@@ -239,16 +239,19 @@ void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::
 
     //Writes data in savefile
     LayerInfo layer;
-    for (std::string id : ids){
+    
+    for (int i=0;i<int(ids.size());i++){
         //Data type
-        layer = getLayerInfo(std::stoi(id));
+        layer = getLayerInfo(std::stoi(ids[i]));
         switch(layer.source.type){
         case SourceType::File:
             savefile<<"file\n";
+            savefile<<visible[i]<<"\n";
             savefile<<layer.source.location<<"\n";
             break;
         case SourceType::Wfs:
             savefile<<"wfs\n";
+            savefile<<visible[i]<<"\n";
             savefile<<layer.source.location<<"\n";
             savefile<<layer.source.layerName<<"\n";
             savefile<<layer.source.bbox[0]<<"\n";
@@ -258,6 +261,7 @@ void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::
             break;
         case SourceType::Wms:
             savefile<<"wms\n";
+            savefile<<visible[i]<<"\n";
             savefile<<layer.source.location<<"\n";
             savefile<<layer.source.layerName<<"\n";
             savefile<<layer.source.imageWidth<<"\n";
@@ -269,6 +273,7 @@ void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::
             break;
         case SourceType::Wmts:
             savefile<<"wmts\n";
+            savefile<<visible[i]<<"\n";
             savefile<<layer.source.location<<"\n";
             savefile<<layer.source.layerName<<"\n";
             savefile<<layer.source.imageWidth<<"\n";
@@ -280,6 +285,7 @@ void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::
             break;
         case SourceType::GeoTiffFile:
             savefile<<"geotiff\n";
+            savefile<<visible[i]<<"\n";
             savefile<<layer.source.location<<"\n";
             break;
         }
@@ -292,7 +298,7 @@ void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::
 
 
 
-void LayerManager::load(std::string FilePath){
+std::vector<bool> LayerManager::load(std::string FilePath){
     ///Open save file
     std::ifstream savefile(FilePath);
 
@@ -302,6 +308,8 @@ void LayerManager::load(std::string FilePath){
 
     ///Initialize string lines for reading data
     std::string type;
+    bool visible;
+    std::vector<bool> visible_list;
     std::string location;
     std::string layerName;
     int imageWidth;
@@ -313,6 +321,8 @@ void LayerManager::load(std::string FilePath){
 
     for (int i=0;i<layers;i++){
         savefile>>type;
+        savefile>>visible;
+        visible_list.push_back(visible);
         savefile>>location;
         std::cout<<"Fichier de type "<<type<<" dans le fichier "<<location<<"\n";
         SourceDescriptor source;
@@ -384,5 +394,6 @@ void LayerManager::load(std::string FilePath){
         importLayer(source);
 
         }
+        return visible_list;
 }
 }  // namespace geoback

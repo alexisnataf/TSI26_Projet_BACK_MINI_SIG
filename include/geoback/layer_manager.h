@@ -89,7 +89,7 @@ public:
                          float defaultHeight = 3.0f);
 
     void save(std::string SaveFile, std::vector<std::string> ids, std::vector<bool> visible); // Saves the project in a file
-    void load(std::string SaveFile);
+    std::vector<bool> load(std::string SaveFile);
 
 private:
     class Impl;  // cache GDAL et le registre : le frontend n'en dépend pas
