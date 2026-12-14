@@ -14,9 +14,6 @@ public:
     // et écrit un NOUVEAU shapefile. geoback::Error en cas d'échec.
     void compute(const SourceDescriptor& input, const SourceDescriptor& mask,
                  const std::string& outPath);
-
-private:
-    void write(const VectorData& a, const VectorData& b, const std::string& outPath);
 };
 
 }  // namespace geoback
