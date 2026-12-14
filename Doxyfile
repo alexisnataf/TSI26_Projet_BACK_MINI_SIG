@@ -1,0 +1,36 @@
+# Doxygen configuration for geoback
+# Options that are not listed keep their default value.
+# Run from the repository root:  doxygen Doxyfile
+# Then open: doxygen/html/index.html
+
+# Project
+PROJECT_NAME           = "geoback"
+PROJECT_BRIEF          = "Back-end library of the mini-GIS 2D/3D"
+OUTPUT_DIRECTORY       = doxygen
+
+# Files to read
+INPUT                  = docs include src
+FILE_PATTERNS          = *.h *.hpp *.cpp *.md
+RECURSIVE              = YES
+USE_MDFILE_AS_MAINPAGE = docs/mainpage.md
+
+# What to show
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+SOURCE_BROWSER         = YES
+
+# Diagrams (needs Graphviz)
+HAVE_DOT               = YES
+UML_LOOK               = YES
+
+# Output
+GENERATE_TREEVIEW      = YES
+GENERATE_LATEX         = NO
+QUIET                  = YES
+
+# Team comments: read the // comments as documentation
+# (the filter only changes what Doxygen reads, the files are not modified)
+
+FILTER_PATTERNS        = "*.h=sed -e 's|^\([[:space:]]*\)//\([^/!]\)|\1///\2|' -e 's|;\([[:space:]]*\)//\([^/!<]\)|;\1///<\2|'"
+FILTER_PATTERNS       += "*.hpp=sed -e 's|^\([[:space:]]*\)//\([^/!]\)|\1///\2|' -e 's|;\([[:space:]]*\)//\([^/!<]\)|;\1///<\2|'"
+JAVADOC_AUTOBRIEF      = YES
