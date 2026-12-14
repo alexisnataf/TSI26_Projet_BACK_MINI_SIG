@@ -67,3 +67,18 @@ Vous devez avoir :
 - Adnan
 - Malek
 - Nino
+
+## Documentation développeur (automatique avec Doxygen)
+
+La documentation développeur est générée à partir du code source avec Doxygen.
+
+**Prérequis** : Doxygen et Graphviz
+- Ubuntu : `sudo apt install doxygen graphviz`
+- macOS : `brew install doxygen graphviz`
+- Windows : lancer Doxygen dans WSL (le Doxyfile utilise `sed` pour lire les commentaires `//`)
+
+1. Dans le terminal, depuis la racine du dépôt, lancez `doxygen Doxyfile`
+2. Enfin, ouvrez la documentation dans le navigateur :
+   - macOS : dans le terminal `open doxygen/html/index.html`
+   - Ubuntu : dans le terminal `xdg-open doxygen/html/index.html`
+   - Windows (WSL) : dans le terminal WSL `explorer.exe .`, puis double-cliquez sur `doxygen/html/index.html`
