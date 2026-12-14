@@ -126,7 +126,7 @@ int main() {
     events.resize(4);
 
     std::cout<<"--- Save the project ---\n";
-    manager.save("data/savefile.txt");
+    manager.save("data/savefile.txt",std::vector<std::string> {"2","4","3"},std::vector<bool>{true,false,false});
 
     std::cout<<"--- Load the project ---\n";
     manager.load("data/savefile.txt");

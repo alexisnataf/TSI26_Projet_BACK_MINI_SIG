@@ -230,7 +230,7 @@ LayerId LayerManager::rectangle(
         }
     }
 
-void LayerManager::save(std::string FilePath){
+void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::vector<bool> visible){
     //Create and open save file (overwrites the file if it already exists)
     std::ofstream savefile(FilePath);
 
@@ -238,9 +238,10 @@ void LayerManager::save(std::string FilePath){
     savefile<<listLayers().size()<<"\n";
 
     //Writes data in savefile
-
-    for (LayerInfo layer : listLayers()){
+    LayerInfo layer;
+    for (std::string id : ids){
         //Data type
+        layer = getLayerInfo(std::stoi(id));
         switch(layer.source.type){
         case SourceType::File:
             savefile<<"file\n";

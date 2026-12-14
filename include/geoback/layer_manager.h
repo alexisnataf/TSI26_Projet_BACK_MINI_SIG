@@ -88,7 +88,7 @@ public:
     LayerId extrudeLayer(LayerId id, const std::string& heightField = "hauteur",
                          float defaultHeight = 3.0f);
 
-    void save(std::string SaveFile); // Saves the project in a file
+    void save(std::string SaveFile, std::vector<std::string> ids, std::vector<bool> visible); // Saves the project in a file
     void load(std::string SaveFile);
 
 private:
