@@ -63,13 +63,6 @@ vcpkg_installed/
 # debug information files
 *.dwo
 
-# test output & cache
-tests/
-!tests/
-tests/*
-!tests/test_zone_tampon.cpp
-!tests/test_vecteur_rectangle_emprise.cpp
-.cache/
 
 .vscode/
 .DS_Store

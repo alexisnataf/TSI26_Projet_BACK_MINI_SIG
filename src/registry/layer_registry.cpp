@@ -27,6 +27,12 @@ const LayerEntry& LayerRegistry::get(LayerId id) const {
     return it->second;
 }
 
+LayerEntry& LayerRegistry::get(LayerId id) {
+    const auto it = entries_.find(id);
+    if (it == entries_.end()) throw LayerNotFound(id);
+    return it->second;
+}
+
 std::vector<LayerInfo> LayerRegistry::list() const {
     std::vector<LayerInfo> infos;
     infos.reserve(entries_.size());
