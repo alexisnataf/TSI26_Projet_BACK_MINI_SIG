@@ -161,15 +161,25 @@ LayerId LayerManager::intersectLayers(LayerId inputId, LayerId maskId,
 }
 
 LayerId LayerManager::extrudeLayer(LayerId id, const std::string& heightField,
-                                   float defaultHeight) {
+                                   float defaultHeight, LayerId demId) {
     const LayerEntry& source = impl_->registry.get(id);  // LayerNotFound si inconnu
     if (source.info.kind != LayerKind::Vector || source.vector.polygons.empty()) {
         throw Error("Extrusion : la couche " + std::to_string(id) + " n'a pas de polygones");
     }
 
+    // MNT optionnel, pour poser les bâtiments 2D sur le terrain
+    const RasterData* dem = nullptr;
+    if (demId != InvalidLayerId) {
+        const LayerEntry& demEntry = impl_->registry.get(demId);  // LayerNotFound si inconnu
+        if (demEntry.info.kind != LayerKind::Raster) {
+            throw Error("Extrusion : la couche " + std::to_string(demId) + " n'est pas un MNT (raster)");
+        }
+        dem = &demEntry.raster;
+    }
+
     // Tout est calculé AVANT de toucher au registre : un échec ne laisse aucune trace.
     LayerEntry entry;
-    entry.vector = extrude(source.vector, heightField, defaultHeight);
+    entry.vector = extrude(source.vector, heightField, defaultHeight, dem);
     entry.info = source.info;  // même source, même emprise, même nombre d'objets
     entry.info.name = source.info.name + " 3D";
 
