@@ -82,11 +82,13 @@ public:
     // Extrusion 2,5D des bâtiments : crée une NOUVELLE couche 3D à partir d'une couche
     // de polygones (ex. BDTOPO_V3:batiment en WFS) et émet Added. Chaque polygone devient
     // un toit à la hauteur lue dans `heightField` + des murs verticaux, dans `polygons`
-    // (GL_TRIANGLES, z = hauteur en mètres). Hauteur absente ou illisible : defaultHeight.
+    // (GL_TRIANGLES, z en mètres). Hauteur absente ou illisible : defaultHeight.
+    // `demId` (optionnel) : couche raster MNT pour poser les contours 2D (z = 0, ex.
+    // shapefile) sur le terrain ; les contours 3D (BD TOPO) gardent leur altitude.
     // La couche d'origine n'est pas modifiée. Erreurs : LayerNotFound, Error si la couche
-    // n'est pas vectorielle ou n'a pas de polygones.
+    // n'a pas de polygones ou si demId n'est pas une couche raster.
     LayerId extrudeLayer(LayerId id, const std::string& heightField = "hauteur",
-                         float defaultHeight = 3.0f);
+                         float defaultHeight = 3.0f, LayerId demId = InvalidLayerId);
 
     void save(std::string SaveFile); // Saves the project in a file
     void load(std::string SaveFile);

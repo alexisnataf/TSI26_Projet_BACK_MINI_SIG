@@ -30,7 +30,7 @@ installé sur la machine, car `geoback` s'y lie.
 | `getLayerInfo(id)` | métadonnées | `LayerNotFound` |
 | `getVectorData(id)` | `const VectorData&`, valable jusqu'à la suppression | `LayerNotFound` |
 | `selectWithinRadius(id, referenceRow, radiusMetres)` | indices des autres entités d'une couche vectorielle locale à distance XY minimale inférieure ou égale au rayon en mètres, en Lambert-93. La source doit rester inchangée depuis l'import. | `LayerNotFound`, `SourceError`, `Error` si la sélection ne peut pas être calculée |
-| `extrudeLayer(id, heightField = "hauteur", defaultHeight = 3)` | nouvelle couche 3D (toits + murs dans `polygons`, z = hauteur en m) ; émet `Added` | `LayerNotFound`, `Error` si pas de polygones |
+| `extrudeLayer(id, heightField = "hauteur", defaultHeight = 3, demId = InvalidLayerId)` | nouvelle couche 3D (toits + murs dans `polygons`, z en m) ; avec `demId`, les contours 2D sont posés sur le MNT ; émet `Added` | `LayerNotFound`, `Error` si pas de polygones ou si `demId` n'est pas un raster |
 | `getRasterData(id)` | `const RasterData&` d'une couche raster, valable jusqu'à la suppression | `LayerNotFound`, `Error` si ce n'est pas un raster |
 | `exportLayer(id, outPath)` | écrit un **nouveau** shapefile (`.shp`) ; aucun événement ; couches vectorielles seulement | `LayerNotFound`, `ExportError` |
 | `IntersectLayer(inputId, maskId, outPath)` | Réalise une intersection entre deux couches et sort un fichier en sortie |
@@ -87,6 +87,7 @@ Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
 
 | Date | Changement |
 |---|---|
+| 2026-12-14 | **Ajouté** paramètre optionnel `demId` à `extrudeLayer` : les bâtiments 2D sont posés sur le MNT (altitude la plus basse sous chaque bâtiment). |
 | 2026-12-10 | **Comportement** : `importLayer` accepte un fichier CityGML (bâtiments 3D, sans base de données), rendu comme une couche vectorielle de polygones ; `exportLayer` refuse une telle couche (`ExportError`). Aucune signature ni valeur d'énumération ajoutée. Voir `citygml.md`. |
 | 2026-12-10|**Modifié** `RasterData` ajout de deux vecteurs `pixels_min` et `pixels_max` |
 | 2026-12-09 | **Ajouté** `LayerManager::extrudeLayer(id, heightField, defaultHeight)` : extrusion 2,5D des bâtiments (nouvelle couche 3D). |
