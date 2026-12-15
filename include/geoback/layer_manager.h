@@ -6,6 +6,7 @@
 #include "geoback/layer_info.h"
 #include "geoback/raster_data.h"
 #include "geoback/source_descriptor.h"
+#include "geoback/terrain_mesh.h"
 #include "geoback/types.h"
 #include "geoback/vector_data.h"
 #include "geoback/zoneTampon.h"
@@ -98,6 +99,15 @@ public:
     // n'a pas de polygones ou si demId n'est pas une couche raster.
     LayerId extrudeLayer(LayerId id, const std::string& heightField = "hauteur",
                          float defaultHeight = 3.0f, LayerId demId = InvalidLayerId);
+
+    // Maillage 3D du terrain à partir d'une couche raster MNT (bande 0 = altitudes).
+    // `orthoId` (optionnel) : couche raster (WMS, WMTS...) à draper dessus, les UV sont
+    // alors calculées sur son emprise. Ne crée pas de couche, n'émet aucun événement.
+    // Positions relatives à `origin` (Lambert-93 trop grand pour un float).
+    // Erreurs : LayerNotFound, Error si une couche n'est pas un raster,
+    // SourceError si le MNT est inutilisable (moins de 2x2 pixels, pas de résolution).
+    TerrainMesh getTerrainMesh(LayerId demId, LayerId orthoId = InvalidLayerId,
+                               const TerrainOptions& options = TerrainOptions()) const;
 
     void save(std::string SaveFile, std::vector<std::string> ids, std::vector<bool> visible); // Saves the project in a file
     std::vector<bool> load(std::string SaveFile);
