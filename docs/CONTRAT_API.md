@@ -34,6 +34,7 @@ installé sur la machine, car `geoback` s'y lie.
 | `getRasterData(id)` | `const RasterData&` d'une couche raster, valable jusqu'à la suppression | `LayerNotFound`, `Error` si ce n'est pas un raster |
 | `exportLayer(id, outPath)` | écrit un **nouveau** shapefile (`.shp`) ; aucun événement ; couches vectorielles seulement | `LayerNotFound`, `ExportError` |
 | `IntersectLayer(inputId, maskId, outPath)` | Réalise une intersection entre deux couches et sort un fichier en sortie |
+| `intersectCityGmlWithShapefile(cityGmlId, maskId, outPath)` | filtre les bâtiments CityGML par intersection des empreintes 2D avec le shapefile ; écrit le CityGML complet retenu dans `outPath` et renvoie son maillage 3D ; aucune couche ni événement ajouté | `LayerNotFound`, `Error`, `SourceError` |
 
 Rien d'autre n'est promis : les fonctions suivantes (PostGIS, flux, raster,
 traitements) seront ajoutées dans une version ultérieure, une fois validées par l'équipe.
@@ -87,6 +88,7 @@ Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
 
 | Date | Changement |
 |---|---|
+| 2026-12-15 | **Ajouté** `LayerManager::intersectCityGmlWithShapefile(cityGmlId, maskId, outPath)` : accès public à l'intersection CityGML/shapefile, avec retour du maillage 3D et écriture du GML sélectionné. |
 | 2026-12-10 | **Comportement** : `importLayer` accepte un fichier CityGML (bâtiments 3D, sans base de données), rendu comme une couche vectorielle de polygones ; `exportLayer` refuse une telle couche (`ExportError`). Aucune signature ni valeur d'énumération ajoutée. Voir `citygml.md`. |
 | 2026-12-10|**Modifié** `RasterData` ajout de deux vecteurs `pixels_min` et `pixels_max` |
 | 2026-12-09 | **Ajouté** `LayerManager::extrudeLayer(id, heightField, defaultHeight)` : extrusion 2,5D des bâtiments (nouvelle couche 3D). |
