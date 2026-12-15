@@ -5,6 +5,7 @@
 #include <gdal_utils.h>
 
 #include <filesystem>
+#include <iostream>
 
 namespace fs = std::filesystem;
 namespace geoback {
@@ -33,6 +34,7 @@ std::string lastGdalError(const std::string& prefix) {
 }  // namespace
 
 void RasterAspect::compute(const SourceDescriptor& input, const std::string& outPath) {
+    GDALAllRegister();
     // --- Validation de la sortie ---
     GDALDatasetUniquePtr hSrc = openRasterDataset(input.location);
 
@@ -48,8 +50,9 @@ void RasterAspect::compute(const SourceDescriptor& input, const std::string& out
                 nullptr, psOpts, nullptr)));
 
         GDALDEMProcessingOptionsFree(psOpts);
-        if (!hDst)
+        if (!hDst){
             throw Error("Échec du calcul d'aspect : " + lastGdalError("erreur GDAL"));
+        }
 
         if (hDst->FlushCache() != CE_None)
             throw Error("Écriture impossible : " + outPath);
