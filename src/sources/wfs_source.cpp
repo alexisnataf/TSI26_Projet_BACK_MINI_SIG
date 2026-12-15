@@ -5,6 +5,7 @@
 #include "vector/vector_loader.h"
 
 #include <gdal_utils.h>   // GDALVectorTranslate (outil de GDAL, différent de common/gdal_utils.h)
+#include <gdal_priv.h>
 #include <cpl_string.h>
 #include <ogr_spatialref.h>
 #include <ogrsf_frmts.h>
@@ -14,7 +15,13 @@
 namespace geoback {
 
 namespace {
-
+// Nom du pilote vecteur en mémoire : "MEM" depuis GDAL 3.11, "Memory" avant
+// (sur un GDAL plus ancien, "MEM" ne sait faire que du raster).
+const char* memoryVectorDriver() {
+    GDALDriver* mem = GetGDALDriverManager()->GetDriverByName("MEM");
+    if (mem && mem->GetMetadataItem(GDAL_DCAP_VECTOR)) return "MEM";
+    return "Memory";
+}
 // Copie un jeu de données en mémoire avec les options de "ogr2ogr" ; nullptr si échec.
 GDALDatasetUniquePtr translateToMemory(GDALDataset* input, CPLStringList& args) {
     GDALVectorTranslateOptions* options = GDALVectorTranslateOptionsNew(args.List(), nullptr);
@@ -62,7 +69,7 @@ VectorData loadWfs(const SourceDescriptor& source) {
     //    Seulement l'emprise, et courbes (MultiSurface du GML) converties en polygones.
     //    Pas de -t_srs ici : sinon GDAL demande du Lambert-93 au serveur et inverse les axes.
     CPLStringList downloadArgs;
-    downloadArgs.AddString("-f");   downloadArgs.AddString("MEM");
+    downloadArgs.AddString("-f");   downloadArgs.AddString(memoryVectorDriver());
     downloadArgs.AddString("-spat");
     downloadArgs.AddString(std::to_string(xs[0]).c_str());
     downloadArgs.AddString(std::to_string(ys[0]).c_str());
@@ -79,7 +86,7 @@ VectorData loadWfs(const SourceDescriptor& source) {
 
     // 4. Deuxième copie : mémoire -> mémoire, reprojetée en Lambert-93
     CPLStringList reprojectArgs;
-    reprojectArgs.AddString("-f");     reprojectArgs.AddString("MEM");
+    reprojectArgs.AddString("-f");     reprojectArgs.AddString(memoryVectorDriver());
     reprojectArgs.AddString("-t_srs"); reprojectArgs.AddString("EPSG:2154");
 
     GDALDatasetUniquePtr reprojected = translateToMemory(downloaded.get(), reprojectArgs);
