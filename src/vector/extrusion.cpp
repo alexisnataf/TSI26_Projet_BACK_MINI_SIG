@@ -1,6 +1,10 @@
 #include "vector/extrusion.h"
 
+#include "terrain/terrain_mesh.h"
+
+#include <cmath>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <string>
 #include <utility>
@@ -46,8 +50,32 @@ std::uint32_t addVertex(Mesh& mesh, float x, float y, float z, std::uint32_t fea
 
 }  // namespace
 
+// Sol de chaque objet d'après le MNT : altitude la plus basse sous ses sommets 2D
+// (z = 0). NaN si aucun sommet n'est sur le MNT (ou pas de MNT).
+static std::vector<float> groundFromDem(const VectorData& source, const RasterData* dem) {
+    const Mesh& in = source.polygons;
+    std::vector<float> ground(source.table.rows.size(), std::numeric_limits<float>::quiet_NaN());
+    if (!dem) return ground;
+
+    for (std::size_t v = 0; v < in.vertices.size() / 3; ++v) {
+        if (in.vertices[3 * v + 2] != 0.0f) continue;  // contour 3D : déjà à la bonne altitude
+        const std::uint32_t row = in.featureIds[v];
+        if (row >= ground.size()) continue;
+
+        // Les sommets sont recentrés : coordonnée réelle = sommet + origin
+        double z = 0.0;
+        const double x = in.vertices[3 * v] + source.origin[0];
+        const double y = in.vertices[3 * v + 1] + source.origin[1];
+        if (sampleElevation(*dem, x, y, z)) {
+            const float zf = static_cast<float>(z);
+            if (std::isnan(ground[row]) || zf < ground[row]) ground[row] = zf;
+        }
+    }
+    return ground;
+}
+
 VectorData extrude(const VectorData& source, const std::string& heightField,
-                   float defaultHeight) {
+                   float defaultHeight, const RasterData* dem) {
     VectorData result;
     result.table = source.table;
     for (int i = 0; i < 3; ++i) result.origin[i] = source.origin[i];
@@ -59,6 +87,7 @@ VectorData extrude(const VectorData& source, const std::string& heightField,
     const Mesh& in = source.polygons;
     Mesh& out = result.polygons;
     const std::vector<float> heights = readHeights(source.table, heightField, defaultHeight);
+    const std::vector<float> demGround = groundFromDem(source, dem);
 
     // Hauteur d'un sommet du maillage d'origine (celle de son objet)
     auto heightOf = [&](std::uint32_t vertex) {
@@ -70,13 +99,19 @@ VectorData extrude(const VectorData& source, const std::string& heightField,
     // - Contour 2D (z = 0, ex. shapefile) : sol à 0, toit à la hauteur.
     // - Contour 3D (z != 0, ex. BD TOPO en WFS) : le z est déjà l'altitude du toit
     //   (vérifié : z = altitude_minimale_sol + hauteur), donc le sol est à z - hauteur.
+    // Contour 2D avec MNT : sol = terrain sous l'objet (0 s'il est hors du MNT).
+    auto flatGround = [&](std::uint32_t vertex) {
+        const std::uint32_t row = in.featureIds[vertex];
+        if (row < demGround.size() && !std::isnan(demGround[row])) return demGround[row];
+        return 0.0f;
+    };
     auto roofZ = [&](std::uint32_t vertex) {
         const float z = in.vertices[3 * vertex + 2];
-        return z != 0.0f ? z : heightOf(vertex);
+        return z != 0.0f ? z : flatGround(vertex) + heightOf(vertex);
     };
     auto groundZ = [&](std::uint32_t vertex) {
         const float z = in.vertices[3 * vertex + 2];
-        return z != 0.0f ? z - heightOf(vertex) : 0.0f;
+        return z != 0.0f ? z - heightOf(vertex) : flatGround(vertex);
     };
 
     // 1. Toit : mêmes sommets placés à l'altitude du toit, mêmes triangles.

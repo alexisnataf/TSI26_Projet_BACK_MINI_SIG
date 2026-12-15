@@ -177,15 +177,25 @@ CityBuildingMesh LayerManager::intersectCityGmlWithShapefile(
 }
 
 LayerId LayerManager::extrudeLayer(LayerId id, const std::string& heightField,
-                                   float defaultHeight) {
+                                   float defaultHeight, LayerId demId) {
     const LayerEntry& source = impl_->registry.get(id);  // LayerNotFound si inconnu
     if (source.info.kind != LayerKind::Vector || source.vector.polygons.empty()) {
         throw Error("Extrusion : la couche " + std::to_string(id) + " n'a pas de polygones");
     }
 
+    // MNT optionnel, pour poser les bâtiments 2D sur le terrain
+    const RasterData* dem = nullptr;
+    if (demId != InvalidLayerId) {
+        const LayerEntry& demEntry = impl_->registry.get(demId);  // LayerNotFound si inconnu
+        if (demEntry.info.kind != LayerKind::Raster) {
+            throw Error("Extrusion : la couche " + std::to_string(demId) + " n'est pas un MNT (raster)");
+        }
+        dem = &demEntry.raster;
+    }
+
     // Tout est calculé AVANT de toucher au registre : un échec ne laisse aucune trace.
     LayerEntry entry;
-    entry.vector = extrude(source.vector, heightField, defaultHeight);
+    entry.vector = extrude(source.vector, heightField, defaultHeight, dem);
     entry.info = source.info;  // même source, même emprise, même nombre d'objets
     entry.info.name = source.info.name + " 3D";
 
@@ -246,7 +256,7 @@ LayerId LayerManager::rectangle(
         }
     }
 
-void LayerManager::save(std::string FilePath){
+void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::vector<bool> visible){
     //Create and open save file (overwrites the file if it already exists)
     std::ofstream savefile(FilePath);
 
@@ -254,16 +264,20 @@ void LayerManager::save(std::string FilePath){
     savefile<<listLayers().size()<<"\n";
 
     //Writes data in savefile
-
-    for (LayerInfo layer : listLayers()){
+    LayerInfo layer;
+    
+    for (int i=0;i<int(ids.size());i++){
         //Data type
+        layer = getLayerInfo(std::stoi(ids[i]));
         switch(layer.source.type){
         case SourceType::File:
             savefile<<"file\n";
+            savefile<<visible[i]<<"\n";
             savefile<<layer.source.location<<"\n";
             break;
         case SourceType::Wfs:
             savefile<<"wfs\n";
+            savefile<<visible[i]<<"\n";
             savefile<<layer.source.location<<"\n";
             savefile<<layer.source.layerName<<"\n";
             savefile<<layer.source.bbox[0]<<"\n";
@@ -273,6 +287,7 @@ void LayerManager::save(std::string FilePath){
             break;
         case SourceType::Wms:
             savefile<<"wms\n";
+            savefile<<visible[i]<<"\n";
             savefile<<layer.source.location<<"\n";
             savefile<<layer.source.layerName<<"\n";
             savefile<<layer.source.imageWidth<<"\n";
@@ -284,6 +299,7 @@ void LayerManager::save(std::string FilePath){
             break;
         case SourceType::Wmts:
             savefile<<"wmts\n";
+            savefile<<visible[i]<<"\n";
             savefile<<layer.source.location<<"\n";
             savefile<<layer.source.layerName<<"\n";
             savefile<<layer.source.imageWidth<<"\n";
@@ -295,6 +311,7 @@ void LayerManager::save(std::string FilePath){
             break;
         case SourceType::GeoTiffFile:
             savefile<<"geotiff\n";
+            savefile<<visible[i]<<"\n";
             savefile<<layer.source.location<<"\n";
             break;
         }
@@ -307,7 +324,7 @@ void LayerManager::save(std::string FilePath){
 
 
 
-void LayerManager::load(std::string FilePath){
+std::vector<bool> LayerManager::load(std::string FilePath){
     ///Open save file
     std::ifstream savefile(FilePath);
 
@@ -317,6 +334,8 @@ void LayerManager::load(std::string FilePath){
 
     ///Initialize string lines for reading data
     std::string type;
+    bool visible;
+    std::vector<bool> visible_list;
     std::string location;
     std::string layerName;
     int imageWidth;
@@ -328,6 +347,8 @@ void LayerManager::load(std::string FilePath){
 
     for (int i=0;i<layers;i++){
         savefile>>type;
+        savefile>>visible;
+        visible_list.push_back(visible);
         savefile>>location;
         std::cout<<"Fichier de type "<<type<<" dans le fichier "<<location<<"\n";
         SourceDescriptor source;
@@ -399,5 +420,6 @@ void LayerManager::load(std::string FilePath){
         importLayer(source);
 
         }
+        return visible_list;
 }
 }  // namespace geoback
