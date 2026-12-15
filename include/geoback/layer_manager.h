@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geoback/city_building.hpp"
 #include "geoback/error.h"
 #include "geoback/layer_events.h"
 #include "geoback/layer_info.h"
@@ -68,6 +69,10 @@ public:
     // Erreurs : LayerNotFound, ExportError (rien n'est laissé sur le disque).
     void exportLayer(LayerId id, const std::string& outPath) const;
     LayerId intersectLayers(LayerId inputId, LayerId maskId, const std::string& outPath);
+    // Filtre un CityGML avec l'emprise polygonale d'un shapefile et écrit le résultat en GML.
+    // Renvoie le maillage 3D retenu. Les deux couches doivent être des fichiers locaux.
+    CityBuildingMesh intersectCityGmlWithShapefile(
+        LayerId cityGmlId, LayerId maskId, const std::string& outPath) const;
     LayerId tampon(LayerId id, double distance, const std::string& outPath);
     LayerId centroides(LayerId id, const std::string& outPath);
     LayerId multiple2unique(LayerId id, const std::string& outPath);

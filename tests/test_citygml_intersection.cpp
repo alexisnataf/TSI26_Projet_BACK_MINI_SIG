@@ -3,6 +3,7 @@
 #include "test_utils.h"
 
 #include "geoback/error.h"
+#include "geoback/layer_manager.h"
 
 #include <ogrsf_frmts.h>
 
@@ -99,5 +100,17 @@ int main() {
     }
 
     CHECK(layer->GetNextFeature() == nullptr);
+
+    const std::string managerOutputPath = dir.file("intersection_via_manager.gml");
+    geoback::LayerManager manager;
+    const geoback::LayerId cityGmlId =
+        manager.importLayer(dataPath("citygml_lod1.gml"));
+    const geoback::LayerId maskId = manager.importLayer(maskPath);
+    const geoback::CityBuildingMesh managerResult =
+        manager.intersectCityGmlWithShapefile(cityGmlId, maskId, managerOutputPath);
+    CHECK(fs::exists(managerOutputPath));
+    CHECK(managerResult.indices.size() == 12 * 3);
+    CHECK(managerResult.vertices.size() == 12 * 3 * 3);
+
     return summary();
 }
