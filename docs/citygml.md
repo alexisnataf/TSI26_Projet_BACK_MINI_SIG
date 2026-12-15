@@ -48,6 +48,23 @@ confie à GDAL que la conversion de chaque surface (`OGR_G_CreateFromGMLTree`).
 - Pas de reprojection : les coordonnées sont celles du fichier.
 - `exportLayer` refuse une couche CityGML (`ExportError`).
 
+## Intersection avec un shapefile
+
+L'intersection est accessible depuis l'API publique de `LayerManager`. Elle retient
+les bâtiments dont l'empreinte 2D rencontre un polygone du shapefile, écrit les
+géométries 3D complètes retenues dans un nouveau fichier GML et renvoie le maillage
+3D correspondant :
+
+```cpp
+const geoback::LayerId buildings = manager.importLayer("quartier.gml");
+const geoback::LayerId mask = manager.importLayer("emprise.shp");
+const geoback::CityBuildingMesh selected =
+    manager.intersectCityGmlWithShapefile(buildings, mask, "selection.gml");
+```
+
+Le fichier de sortie ne doit pas déjà exister. Les sources doivent être locales,
+les masques polygonaux et les systèmes de coordonnées identiques.
+
 ## Visionneuse de test
 
 `examples/citygml_viewer.cpp` (compilée si GLFW et OpenGL sont installés) n'utilise

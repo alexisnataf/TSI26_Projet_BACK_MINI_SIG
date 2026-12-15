@@ -3,6 +3,7 @@
 #include "sources/wms_source.h"
 #include "sources/wmts_source.h"
 #include "citygml/citygml_loader.h"
+#include "citygml/citygml_intersection.h"
 #include "registry/layer_registry.h"
 #include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
@@ -159,6 +160,21 @@ LayerId LayerManager::intersectLayers(LayerId inputId, LayerId maskId,
     }
     Intersection().compute(input.source, mask.source, outPath);
     return importLayer(outPath);  // le résultat devient une couche, événement Added
+}
+
+CityBuildingMesh LayerManager::intersectCityGmlWithShapefile(
+    LayerId cityGmlId, LayerId maskId, const std::string& outPath) const {
+    const LayerEntry& cityGml = impl_->registry.get(cityGmlId);
+    const LayerEntry& mask = impl_->registry.get(maskId);
+    if (cityGml.info.kind != LayerKind::Vector ||
+        cityGml.info.source.type != SourceType::File ||
+        !isCityGmlFile(cityGml.info.source.location)) {
+        throw Error("Intersection CityGML : la première couche doit être un fichier CityGML");
+    }
+    if (mask.info.kind != LayerKind::Vector || mask.info.source.type != SourceType::File) {
+        throw Error("Intersection CityGML : le masque doit être un fichier vectoriel local");
+    }
+    return intersectionGMLShp(cityGml.info.source.location, mask.info.source, outPath);
 }
 
 LayerId LayerManager::extrudeLayer(LayerId id, const std::string& heightField,
