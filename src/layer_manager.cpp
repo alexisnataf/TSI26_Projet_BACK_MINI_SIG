@@ -9,6 +9,7 @@
 #include "vector/extrusion.h"
 #include "geoback/intersection.h"
 #include "geoback/vecteurRectangleEmprise.h"
+#include "geoback/rasterAspect.h"
 #include "GeoTiff/LoaderGeoTiff.h"
 
 #include <filesystem>
@@ -239,6 +240,17 @@ LayerId LayerManager::rectangle(
             throw Error ("La couche doit être vectorielle");
         }
     }
+
+LayerId LayerManager::aspect(LayerId inputId, const std::string& outPath) {
+    LayerInfo couche = getLayerInfo(inputId);
+    if (couche.kind == LayerKind::Raster) {
+        RasterAspect asp;
+        asp.compute(couche.source, outPath);
+        return importLayer(outPath);
+    } else {
+        throw Error ("La couche doit être une couche raster.");
+    }
+}
 
 void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::vector<bool> visible){
     //Create and open save file (overwrites the file if it already exists)

@@ -10,6 +10,7 @@
 #include "geoback/zoneTampon.h"
 #include "geoback/vecteurCentroides.h"
 #include "geoback/vecteurMultipleToUnique.h"
+#include "geoback/rasterAspect.h"
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -72,6 +73,9 @@ public:
     LayerId centroides(LayerId id, const std::string& outPath);
     LayerId multiple2unique(LayerId id, const std::string& outPath);
     LayerId rectangle(LayerId id, const std::string& outPath);
+
+    // Pareil pour les outils raster
+    LayerId aspect(LayerId id, const std::string& outPath);
 
     // Indices de lignes des autres entités à distance <= rayonMetres (distance XY
     // minimale entre géométries, calculée en Lambert-93). La couche et la sélection
