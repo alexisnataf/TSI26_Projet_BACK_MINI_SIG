@@ -85,6 +85,25 @@ int main() {
         CHECK(layer->GetFeatureCount() == 1);
         OGRFeatureUniquePtr f(layer->GetNextFeature());
         CHECK(std::string(f->GetFieldAsString("a_nom")) == "Église Saint-Merri");
+        CHECK(std::string(f->GetFieldAsString("b_nom")) == "masque");
+        const OGRGeometry* geometry = f->GetGeometryRef();
+        CHECK(geometry && wkbFlatten(geometry->getGeometryType()) == wkbMultiPoint &&
+              geometry->toMultiPoint()->getNumGeometries() == 1);
+    }
+
+    std::cout << "--- MultiPoint : les deux arrêts restent dans la même entité ---\n";
+    const std::string busMask = makeMask(dir, "bus_mask", square(652050, 6862050, 200));
+    const std::string outBus = dir.file("out_bus.shp");
+    intersection.compute(SourceDescriptor::file(files.points), SourceDescriptor::file(busMask), outBus);
+    {
+        GDALDatasetUniquePtr ds(GDALDataset::Open(outBus.c_str(), GDAL_OF_VECTOR));
+        OGRLayer* layer = ds->GetLayer(0);
+        CHECK(layer->GetFeatureCount() == 1);
+        OGRFeatureUniquePtr f(layer->GetNextFeature());
+        CHECK(std::string(f->GetFieldAsString("a_nom")) == "Arrêts de bus");
+        const OGRGeometry* geometry = f->GetGeometryRef();
+        CHECK(geometry && wkbFlatten(geometry->getGeometryType()) == wkbMultiPoint &&
+              geometry->toMultiPoint()->getNumGeometries() == 2);
     }
 
     std::cout << "--- Refus, sans fichier laissé sur le disque ---\n";
