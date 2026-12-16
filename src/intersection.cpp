@@ -7,6 +7,8 @@
 #include <ogrsf_frmts.h>
 
 #include <filesystem>
+#include <numeric>
+#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -24,6 +26,31 @@ OGRLayer* openLayer(GDALDataset* dataset, const SourceDescriptor& source) {
                                                : dataset->GetLayerByName(source.layerName.c_str());
     if (!layer) throw Error("Couche absente de : " + source.location);
     return layer;
+}
+
+void writeMultiPoints(OGRLayer& source, OGRLayer& target) {
+    OGRFeatureDefn* fields = source.GetLayerDefn();
+    std::vector<int> fieldMap(fields->GetFieldCount());
+    std::iota(fieldMap.begin(), fieldMap.end(), 0);
+    for (int index : fieldMap) {
+        if (target.CreateField(fields->GetFieldDefn(index)) != OGRERR_NONE) {
+            throw Error("Création des champs impossible : " + lastGdalError("erreur GDAL"));
+        }
+    }
+
+    source.ResetReading();
+    while (OGRFeatureUniquePtr feature{source.GetNextFeature()}) {
+        OGRFeature row(target.GetLayerDefn());
+        OGRGeometry* geometry = feature->StealGeometry();
+        if (geometry && wkbFlatten(geometry->getGeometryType()) == wkbPoint) {
+            geometry = OGRGeometryFactory::forceToMultiPoint(geometry);
+        }
+        if (row.SetGeometryDirectly(geometry) != OGRERR_NONE ||
+            row.SetFieldsFrom(feature.get(), fieldMap.data(), FALSE) != OGRERR_NONE ||
+            target.CreateFeature(&row) != OGRERR_NONE) {
+            throw Error("Écriture de l'intersection impossible : " + lastGdalError("erreur GDAL"));
+        }
+    }
 }
 
 }  // namespace
@@ -71,14 +98,28 @@ void Intersection::compute(const SourceDescriptor& input, const SourceDescriptor
         options.SetNameValue("METHOD_PREFIX", "b_");
         options.SetNameValue("KEEP_LOWER_DIMENSION_GEOMETRIES", "NO");  // pas de simple contact
         
+        GDALDatasetUniquePtr temporary;
+        OGRLayer* clipped = result;
+        if (wkbFlatten(a->GetGeomType()) == wkbMultiPoint) {
+            // GEOS peut renvoyer un Point seul. GDAL 3.8 ne le convertit pas
+            // en MultiPoint pendant Intersection, donc on le convertit à l'écriture.
+            GDALDriver* memory = GetGDALDriverManager()->GetDriverByName("Memory");
+            if (!memory) throw Error("Pilote mémoire indisponible");
+            temporary.reset(memory->Create("", 0, 0, 0, GDT_Unknown, nullptr));
+            if (!temporary) throw Error("Création du jeu de données temporaire impossible");
+            clipped = temporary->CreateLayer("intersection", a->GetSpatialRef(), a->GetGeomType());
+            if (!clipped) throw Error("Création de la couche temporaire impossible");
+        }
+
         // Calcul de l'intersection
         CPLErrorReset();
-        if (a->Intersection(b, result, options.List()) != OGRERR_NONE) {
+        if (a->Intersection(b, clipped, options.List()) != OGRERR_NONE) {
             throw Error("Intersection impossible : " + lastGdalError("erreur GDAL/GEOS"));
         }
-        if (result->GetFeatureCount(TRUE) == 0) {
+        if (clipped->GetFeatureCount(TRUE) == 0) {
             throw Error("Les deux couches ne se croisent pas : résultat vide");
         }
+        if (temporary) writeMultiPoints(*clipped, *result);
         if (out->FlushCache() != CE_None) throw Error("Écriture impossible : " + outPath);
     } catch (...) {
         for (const char* ext : kParts) {
