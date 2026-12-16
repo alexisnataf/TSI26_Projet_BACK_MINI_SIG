@@ -1,14 +1,10 @@
 3
-EPSG:2154
-38.45
-12.4
-testcentre
 file
 1
-/tmp/geoback_test_1452144402/lines.shp
+/tmp/geoback_test_2163916670/lines.shp
 file
 0
-/tmp/geoback_test_1452144402/points.shp
+/tmp/geoback_test_2163916670/points.shp
 geotiff
 0
 data/flood.tif

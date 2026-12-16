@@ -289,18 +289,12 @@ LayerId LayerManager::aspect(LayerId inputId, const std::string& outPath) {
     }
 }
 
-void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::vector<bool> visible ,std::string proj, double bearing, double zoom, std::string center){
+void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::vector<bool> visible){
     //Create and open save file (overwrites the file if it already exists)
     std::ofstream savefile(FilePath);
 
     //Amount of layers to save
     savefile<<listLayers().size()<<"\n";
-
-    //Position of camera on the map
-    savefile<<proj<<"\n";
-    savefile<<bearing<<"\n";
-    savefile<<zoom<<"\n";
-    savefile<<center<<"\n";
 
     //Writes data in savefile
     LayerInfo layer;
@@ -362,23 +356,14 @@ void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::
 }
 
 
-std::tuple<std::vector<bool>,std::string,double,double,std::string> LayerManager::load(std::string FilePath){
+
+std::vector<bool> LayerManager::load(std::string FilePath){
     ///Open save file
     std::ifstream savefile(FilePath);
 
     ///Get amount of layers to load
     int layers;
     savefile>>layers;
-
-    //Get position of camera on the map
-    std::string proj;
-    double bearing;
-    double zoom;
-    std::string center;
-    savefile>>proj;
-    savefile>>bearing;
-    savefile>>zoom;
-    savefile>>center;
 
     ///Initialize string lines for reading data
     std::string type;
@@ -468,7 +453,6 @@ std::tuple<std::vector<bool>,std::string,double,double,std::string> LayerManager
         importLayer(source);
 
         }
-        std::tuple<std::vector<bool>,std::string,double,double,std::string> sortie{visible_list,proj,bearing,zoom,center};
-        return sortie;
+        return visible_list;
 }
 }  // namespace geoback
