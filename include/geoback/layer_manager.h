@@ -109,7 +109,7 @@ public:
     TerrainMesh getTerrainMesh(LayerId demId, LayerId orthoId = InvalidLayerId,
                                const TerrainOptions& options = TerrainOptions()) const;
 
-    void save(std::string SaveFile, std::vector<std::string> ids, std::vector<bool> visible); // Saves the project in a file
+    void save(std::string SaveFile, std::vector<std::string> ids, std::vector<bool> visible, std::string proj, double bearing, double zoom, std::string center); // Saves the project in a file
     std::vector<bool> load(std::string SaveFile);
 
 private:
