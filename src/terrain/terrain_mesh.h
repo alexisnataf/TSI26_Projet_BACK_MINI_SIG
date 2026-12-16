@@ -5,7 +5,7 @@
 // PRIVATE header: the types are in include/geoback/terrain_mesh.h, the functions stay here.
 
 #include "geoback/raster_data.h"
-#include "geoback/terrain_mesh.h"  // TerrainOptions, TerrainMesh (types publics)
+#include "geoback/terrain_mesh.h"  // TerrainOptions, TerrainMesh (public types)
 
 namespace geoback {
 
@@ -13,6 +13,11 @@ namespace geoback {
 // against the DEM's. Throws SourceError if the DEM is unusable.
 TerrainMesh buildTerrainMesh(const RasterData& dem, const RasterData* ortho = nullptr,
                              const TerrainOptions& options = TerrainOptions());
+
+// Extent (minX, minY, maxX, maxY) of a raster: RasterData::extent when it is filled (WMS,
+// WMTS), otherwise computed from the geotransform (LoaderGeoTiff leaves extent empty).
+// Returns false if neither is usable.
+bool rasterExtent(const RasterData& raster, double out[4]);
 
 // Bilinear elevation of the DEM at point (x, y). Returns false outside the DEM or if one
 // of the 4 neighbouring pixels has no data. Useful to put buildings on the ground.

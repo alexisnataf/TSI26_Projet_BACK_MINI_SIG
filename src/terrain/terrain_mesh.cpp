@@ -32,6 +32,9 @@ void checkDem(const RasterData& dem) {
         dem.pixels[0].size() < static_cast<std::size_t>(dem.width) * dem.height) {
         throw SourceError("Invalid DEM: needs at least 2x2 pixels and one elevation band");
     }
+    if (std::fabs(dem.row_rotation) > 1e-9 || std::fabs(dem.column_rotation) > 1e-9) {
+        throw SourceError("Rotated DEM not supported (row/column rotation must be 0)");
+    }
     const Grid g = gridOf(dem);
     if (!std::isfinite(g.we) || !std::isfinite(g.ns) || g.we == 0.0 || g.ns == 0.0) {
         throw SourceError("Invalid DEM: null extent or resolution");
@@ -80,14 +83,12 @@ TerrainMesh buildTerrainMesh(const RasterData& dem, const RasterData* ortho,
 
     // 2. Positions and UVs. A vertex sits at the pixel centre (GDAL georeferencing
     //    gives the corner).
-    const double ue[4] = {ortho ? ortho->extent[0] : dem.extent[0],
-                          ortho ? ortho->extent[1] : dem.extent[1],
-                          ortho ? ortho->extent[2] : dem.extent[2],
-                          ortho ? ortho->extent[3] : dem.extent[3]};
+    // UV extent: the orthophoto's if given, else the DEM's (both may come from a geotransform).
+    double ue[4] = {0.0, 0.0, 0.0, 0.0};
+    const bool hasUv = rasterExtent(ortho ? *ortho : dem, ue) && ue[2] > ue[0] && ue[3] > ue[1];
+    if (ortho && !hasUv) throw SourceError("Orthophoto: invalid extent");
     const double uw = ue[2] - ue[0];
     const double uh = ue[3] - ue[1];
-    if (ortho && !(uw > 0.0 && uh > 0.0)) throw SourceError("Orthophoto: invalid extent");
-    const bool hasUv = uw > 0.0 && uh > 0.0;
 
     mesh.origin[0] = g.x0;
     mesh.origin[1] = g.y0 + g.ns * (dem.height - 1);  // approximate south-west corner
@@ -152,6 +153,23 @@ TerrainMesh buildTerrainMesh(const RasterData& dem, const RasterData* ortho,
         }
     }
     return mesh;
+}
+
+bool rasterExtent(const RasterData& r, double out[4]) {
+    if (r.extent[2] > r.extent[0] && r.extent[3] > r.extent[1]) {
+        for (int i = 0; i < 4; ++i) out[i] = r.extent[i];
+        return true;
+    }
+    if (r.width <= 0 || r.height <= 0 || r.we_resolution == 0.0 || r.ns_resolution == 0.0) {
+        return false;
+    }
+    const double x1 = r.x_upper_left + r.we_resolution * r.width;
+    const double y1 = r.y_upper_left + r.ns_resolution * r.height;
+    out[0] = std::min(r.x_upper_left, x1);
+    out[2] = std::max(r.x_upper_left, x1);
+    out[1] = std::min(r.y_upper_left, y1);
+    out[3] = std::max(r.y_upper_left, y1);
+    return out[2] > out[0] && out[3] > out[1];
 }
 
 bool sampleElevation(const RasterData& dem, double x, double y, double& z, float noDataBelow) {
