@@ -31,6 +31,7 @@ installé sur la machine, car `geoback` s'y lie.
 | `getVectorData(id)` | `const VectorData&`, valable jusqu'à la suppression | `LayerNotFound` |
 | `selectWithinRadius(id, referenceRow, radiusMetres)` | indices des autres entités d'une couche vectorielle locale à distance XY minimale inférieure ou égale au rayon en mètres, en Lambert-93. La source doit rester inchangée depuis l'import. | `LayerNotFound`, `SourceError`, `Error` si la sélection ne peut pas être calculée |
 | `extrudeLayer(id, heightField = "hauteur", defaultHeight = 3, demId = InvalidLayerId)` | nouvelle couche 3D (toits + murs dans `polygons`, z en m) ; avec `demId`, les contours 2D sont posés sur le MNT ; émet `Added` | `LayerNotFound`, `Error` si pas de polygones ou si `demId` n'est pas un raster |
+| `getTerrainMesh(demId, orthoId = InvalidLayerId, options = TerrainOptions())` | maillage 3D du terrain à partir d'une couche raster MNT (`TerrainMesh` : positions relatives à `origin`, normales, UV, indices) ; avec `orthoId`, UV calculées sur l'emprise de l'orthophoto à draper ; ne crée pas de couche, aucun événement | `LayerNotFound`, `Error` si une couche n'est pas un raster, `SourceError` si le MNT est inutilisable |
 | `getRasterData(id)` | `const RasterData&` d'une couche raster, valable jusqu'à la suppression | `LayerNotFound`, `Error` si ce n'est pas un raster |
 | `exportLayer(id, outPath)` | écrit un **nouveau** shapefile (`.shp`) ; aucun événement ; couches vectorielles seulement | `LayerNotFound`, `ExportError` |
 | `IntersectLayer(inputId, maskId, outPath)` | Réalise une intersection entre deux couches et sort un fichier en sortie |
@@ -53,6 +54,7 @@ traitements) seront ajoutées dans une version ultérieure, une fois validées p
 | `LayerInfo` | `layer_info.h` | `id`, `name`, `kind`, `source`, `crsWkt`, `extent[4]`, `featureCount` |
 | `SourceDescriptor` | `source_descriptor.h` | `type` (`File`, `Wfs`, `Wms`), `location`, `layerName`, `bbox[4]` (Lambert-93, flux), `imageWidth`/`imageHeight` (WMS), `options` (réservé) ; `file(path)`, `wfs(url, couche, minX, minY, maxX, maxY)`, `wms(url, couche, minX, minY, maxX, maxY, largeur, hauteur)` |
 | `GeometryType` | `types.h` | `None`, `Point`, `Line`, `Polygon`, `Mixed` : déduit des maillages remplis (multi-géométries comprises) ; `None` pour un raster |
+| `TerrainMesh`, `TerrainOptions` | `terrain_mesh.h` | `cols`, `rows`, `origin[2]`, `extent[4]`, `zMin`, `zMax`, `positions` (x,y,z float), `normals`, `uvs` (v = 0 en haut de l'ortho), `indices` (uint32, GL_TRIANGLES) ; options : `step`, `verticalExaggeration`, `noDataBelow` |
 | `LayerInfo` | `layer_info.h` | `id`, `name`, `kind`, `geometryType`, `source`, `crsWkt`, `extent[4]`, `featureCount` |
 | `LayerEvent`, `LayerListener` | `layer_events.h` | `type` (`Added`/`Removed`) + `id` ; `std::function<void(const LayerEvent&)>` |
 
@@ -88,6 +90,7 @@ Toutes dérivent de `geoback::Error` (elle-même `std::runtime_error`).
 
 | Date | Changement |
 |---|---|
+| 2026-12-16 | **Ajouté** `LayerManager::getTerrainMesh(demId, orthoId, options)` et le header public `terrain_mesh.h` (`TerrainMesh`, `TerrainOptions`, déplacés depuis `src/terrain/`). **À valider par l'équipe.** |
 | 2026-12-15 | **Ajouté** `LayerManager::intersectCityGmlWithShapefile(cityGmlId, maskId, outPath)` : accès public à l'intersection CityGML/shapefile, avec retour du maillage 3D et écriture du GML sélectionné. |
 | 2026-12-14 | **Ajouté** paramètre optionnel `demId` à `extrudeLayer` : les bâtiments 2D sont posés sur le MNT (altitude la plus basse sous chaque bâtiment). |
 | 2026-12-10 | **Comportement** : `importLayer` accepte un fichier CityGML (bâtiments 3D, sans base de données), rendu comme une couche vectorielle de polygones ; `exportLayer` refuse une telle couche (`ExportError`). Aucune signature ni valeur d'énumération ajoutée. Voir `citygml.md`. |
