@@ -25,22 +25,26 @@ int main() {
             }
         }
         if (e.type == LayerEventType::Added) {
-            CHECK(manager.getVectorData(e.id).table.rows.size() == 2);  // déjà prête
+            const LayerInfo info = manager.getLayerInfo(e.id);
+            if (info.kind == LayerKind::Raster) {
+                CHECK(manager.getRasterData(e.id).layer_count > 0);
+            } else {
+                CHECK(manager.getVectorData(e.id).table.rows.size() == info.featureCount);
+            }
         }
     });
 
     std::cout << "--- Import de deux couches ---\n";
     const LayerId polygons = manager.importLayer(files.polygons);
     const LayerId lines = manager.importLayer(SourceDescriptor::file(files.lines));
-    std::cout<<  "--- Import d'une couche raster ---\n";
-    const LayerId flood = manager.importLayer(SourceDescriptor::GeoTiffFile("data/flood.tif")); // Pour l'instant path en brut à modifier à la main si change de machine
-    const RasterData& data_flood = manager.getRasterData(flood);
-    CHECK(data_flood.layer_count==2);
-    CHECK(data_flood.height==193);
-    
-    
+    std::cout << "--- Import d'une couche raster ---\n";
+    const LayerId flood = manager.importLayer(SourceDescriptor::GeoTiffFile(dataPath("flood.tif")));
+    const RasterData& floodData = manager.getRasterData(flood);
+    CHECK(floodData.layer_count == 2);
+    CHECK(floodData.height == 193);
+
     CHECK(polygons == 1 && lines == 2);
-    CHECK(flood==3);
+    CHECK(flood == 3);
     CHECK(events.size() == 3);
     CHECK(events[0].type == LayerEventType::Added && events[0].id == polygons);
     CHECK(events[1].type == LayerEventType::Added && events[1].id == lines);
@@ -99,23 +103,22 @@ int main() {
     CHECK(manager.listLayers().size() == 3);
     CHECK(manager.getLayerInfo(points).name == "points");
     CHECK(manager.getLayerInfo(points).geometryType == GeometryType::Point);  // multipoint compris
+    CHECK(events.size() == 5 && events.back().type == LayerEventType::Added && events.back().id == points);
 
     std::cout << "--- Type de géométrie mélangé ---\n";
     // CSV ouvert directement par GDAL : un point et une ligne dans la même couche.
     const LayerId mixed = manager.importLayer(dataPath("mixed.csv"));
     CHECK(manager.getLayerInfo(mixed).geometryType == GeometryType::Mixed);
     CHECK(!manager.getVectorData(mixed).points.empty() && !manager.getVectorData(mixed).lines.empty());
+    CHECK(events.size() == 6 && events.back().type == LayerEventType::Added && events.back().id == mixed);
     manager.removeLayer(mixed);
-    events.resize(4);  // retire Added et Removed de cette couche pour la suite
-
-    std::cout << "--- Ordre complet des événements ---\n";
-    CHECK(events.size() == 5);
-    CHECK(events[4].type == LayerEventType::Added && events[4].id == points);
+    CHECK(events.size() == 7 && events.back().type == LayerEventType::Removed && events.back().id == mixed);
 
     std::cout << "--- Export ---\n";
     const std::string exported = dir.file("export_points.shp");
+    const auto eventsBeforeExport = events.size();
     manager.exportLayer(points, exported);
-    CHECK(events.size() == 5);  // l'export n'émet aucun événement
+    CHECK(events.size() == eventsBeforeExport);  // l'export n'émet aucun événement
     const LayerId reimported = manager.importLayer(exported);
     CHECK(manager.getVectorData(reimported).table.rows == manager.getVectorData(points).table.rows);
     CHECK(manager.getVectorData(reimported).points.indices.size() == 3);
@@ -123,19 +126,25 @@ int main() {
     CHECK_THROWS(manager.exportLayer(points, exported), ExportError);       // déjà présent
     CHECK_THROWS(manager.exportLayer(polygons, dir.file("x.shp")), LayerNotFound);  // supprimée
     manager.removeLayer(reimported);
-    events.resize(4);
 
-    std::cout<<"--- Save the project ---\n";
-    manager.save("data/savefile.txt",std::vector<std::string> {"2","4","3"},std::vector<bool>{true,false,false});
-
-    std::cout<<"--- Load the project ---\n";
-    std::vector<bool> visible = manager.load("data/savefile.txt");
-    for (bool value : visible){std::cout<<value<<"\n";}
+    std::cout << "--- Sauvegarde et relecture ---\n";
+    const std::string projectFile = dir.file("project.txt");
+    const std::vector<bool> visibility{true, false, false};
+    manager.save(projectFile, {std::to_string(lines), std::to_string(points),
+                               std::to_string(flood)}, visibility);
+    LayerManager restored;
+    CHECK(restored.load(projectFile) == visibility);
+    const auto restoredLayers = restored.listLayers();
+    CHECK(restoredLayers.size() == 3 &&
+          restoredLayers[0].source.location == files.lines &&
+          restoredLayers[1].source.location == files.points &&
+          restoredLayers[2].source.location == dataPath("flood.tif"));
 
     std::cout << "--- Désabonnement ---\n";
+    const auto eventsBeforeUnsubscribe = events.size();
     manager.setListener({});
     manager.removeLayer(points);
-    CHECK(events.size() == 4);
+    CHECK(events.size() == eventsBeforeUnsubscribe);
 
     return summary();
 }
