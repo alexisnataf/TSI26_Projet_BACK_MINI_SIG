@@ -129,7 +129,7 @@ int main() {
     manager.save("data/savefile.txt",std::vector<std::string> {"2","4","3"},std::vector<bool>{true,false,false},"EPSG:2154",38.45,12.4,"testcentre");
 
     std::cout<<"--- Load the project ---\n";
-    std::vector<bool> visible = manager.load("data/savefile.txt");
+    std::vector<bool> visible = std::get<0>(manager.load("data/savefile.txt"));
     for (bool value : visible){std::cout<<value<<"\n";}
 
     std::cout << "--- Désabonnement ---\n";

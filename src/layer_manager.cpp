@@ -362,8 +362,7 @@ void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::
 }
 
 
-
-std::vector<bool> LayerManager::load(std::string FilePath){
+std::tuple<std::vector<bool>,std::string,double,double,std::string> LayerManager::load(std::string FilePath){
     ///Open save file
     std::ifstream savefile(FilePath);
 
@@ -469,6 +468,7 @@ std::vector<bool> LayerManager::load(std::string FilePath){
         importLayer(source);
 
         }
-        return visible_list;
+        std::tuple<std::vector<bool>,std::string,double,double,std::string> sortie{visible_list,proj,bearing,zoom,center};
+        return sortie;
 }
 }  // namespace geoback

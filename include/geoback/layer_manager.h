@@ -17,6 +17,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <tuple>
 
 namespace geoback {
 
@@ -110,7 +111,7 @@ public:
                                const TerrainOptions& options = TerrainOptions()) const;
 
     void save(std::string SaveFile, std::vector<std::string> ids, std::vector<bool> visible, std::string proj, double bearing, double zoom, std::string center); // Saves the project in a file
-    std::vector<bool> load(std::string SaveFile);
+    std::tuple<std::vector<bool>,std::string,double,double,std::string> load(std::string SaveFile);
 
 private:
     class Impl;  // cache GDAL et le registre : le frontend n'en dépend pas
