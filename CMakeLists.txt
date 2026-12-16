@@ -57,7 +57,9 @@ if(PROJECT_IS_TOP_LEVEL)
     #geoback_internal_test(test_vecteur_multiple_to_unique)
     geoback_internal_test(test_wmts_source)  # manuel : demande un serveur, voir tests/mock/mock_wmts_server.py
     geoback_internal_test(test_terrain_mesh)  # synthetic DEM, no network
+    geoback_internal_test(test_terrain_layer)  # MNT via le LayerManager (data/flood.tif)
     add_test(NAME test_terrain_mesh COMMAND test_terrain_mesh)
+    add_test(NAME test_terrain_layer COMMAND test_terrain_layer)
     add_test(NAME test_vector_loader COMMAND test_vector_loader)
     add_test(NAME test_layer_manager COMMAND test_layer_manager)
     add_test(NAME test_vector_exporter COMMAND test_vector_exporter)

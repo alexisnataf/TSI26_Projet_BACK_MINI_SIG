@@ -8,6 +8,7 @@
 #include "vector/vector_exporter.h"
 #include "vector/vector_loader.h"
 #include "vector/extrusion.h"
+#include "terrain/terrain_mesh.h"
 #include "geoback/intersection.h"
 #include "geoback/vecteurRectangleEmprise.h"
 #include "geoback/rasterAspect.h"
@@ -204,6 +205,26 @@ LayerId LayerManager::extrudeLayer(LayerId id, const std::string& heightField,
     impl_->emit(LayerEventType::Added, newId);
     return newId;
 }
+TerrainMesh LayerManager::getTerrainMesh(LayerId demId, LayerId orthoId,
+                                         const TerrainOptions& options) const {
+    const LayerEntry& demEntry = impl_->registry.get(demId);  // LayerNotFound si inconnu
+    if (demEntry.info.kind != LayerKind::Raster) {
+        throw Error("Terrain : la couche " + std::to_string(demId) + " n'est pas un MNT (raster)");
+    }
+
+    // Orthophoto optionnelle, seulement pour les coordonnées de texture
+    const RasterData* ortho = nullptr;
+    if (orthoId != InvalidLayerId) {
+        const LayerEntry& orthoEntry = impl_->registry.get(orthoId);
+        if (orthoEntry.info.kind != LayerKind::Raster) {
+            throw Error("Terrain : la couche " + std::to_string(orthoId) + " n'est pas un raster");
+        }
+        ortho = &orthoEntry.raster;
+    }
+
+    return buildTerrainMesh(demEntry.raster, ortho, options);
+}
+
 LayerId LayerManager::centroides(
     LayerId id,
     const std::string& outPath) {

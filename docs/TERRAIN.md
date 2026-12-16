@@ -8,11 +8,14 @@ into a triangle mesh with UV coordinates, so an orthophoto (RGBA `RasterData` fr
 - UV: `v = 0` at the TOP of the orthophoto (first row of `pixels`), like every `RasterData`.
 - Float positions are relative to `origin` (double): Lambert-93 coordinates do not fit in a float.
 
-## Public API proposal (MUST be validated by the team before touching include/geoback)
+## Public API (LayerManager)
 
-Nothing is added to the public contract for now (see CLAUDE.md). Idea: a method
-`LayerManager::getTerrainMesh(demLayerId, orthoLayerId, step)` returning a structure without GDAL types.
+`LayerManager::getTerrainMesh(demLayerId, orthoLayerId = InvalidLayerId, options)` returns a
+`TerrainMesh` (types in the public header `include/geoback/terrain_mesh.h`, no GDAL types).
+The DEM and the optional orthophoto are raster layers already imported in the LayerManager.
+No layer is created and no event is emitted. Still to be validated by the team.
 
 ## Not tested
 
-Loading a real GeoTIFF DEM and a real orthophoto: the test uses a synthetic DEM.
+Draping a real orthophoto (WMS/WMTS) on a real DEM: `test_terrain_mesh` uses a synthetic DEM,
+`test_terrain_layer` uses `data/flood.tif` through the LayerManager.

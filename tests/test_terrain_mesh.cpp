@@ -19,6 +19,11 @@ static int failures = 0;
         }                                                                      \
     } while (0)
 
+static bool near4(const double* e, double a, double b, double c, double d) {
+    return std::fabs(e[0] - a) < 1e-6 && std::fabs(e[1] - b) < 1e-6 &&
+           std::fabs(e[2] - c) < 1e-6 && std::fabs(e[3] - d) < 1e-6;
+}
+
 // 5x5 DEM, 10 m pixels, z = 100 + 2 * column, realistic Lambert-93 coordinates.
 static RasterData makeDem() {
     RasterData dem;
@@ -86,6 +91,32 @@ int main() {
     CHECK(sampleElevation(dem, 842010.0, 6520045.0, z) && std::fabs(z - 101.0) < 1e-6);
     CHECK(!sampleElevation(dem, 841000.0, 6520045.0, z));  // outside the DEM
     CHECK(!sampleElevation(dem, 842020.0, 6520030.0, z));  // next to the hole
+
+    // Rasters as LoaderGeoTiff fills them: geotransform set, extent left EMPTY.
+    RasterData tif = makeDem();
+    RasterData tifOrtho;
+    for (int i = 0; i < 4; ++i) tif.extent[i] = 0.0;
+    tifOrtho.width = 100;
+    tifOrtho.height = 100;
+    tifOrtho.x_upper_left = 842000.0;
+    tifOrtho.y_upper_left = 6520050.0;
+    tifOrtho.we_resolution = 0.5;
+    tifOrtho.ns_resolution = -0.5;
+    TerrainMesh m3 = buildTerrainMesh(tif, &tifOrtho);
+    CHECK(std::fabs(m3.uvs[0] - 0.1f) < 1e-5f && std::fabs(m3.uvs[1] - 0.1f) < 1e-5f);
+    double ext[4];
+    CHECK(rasterExtent(tifOrtho, ext) && near4(ext, 842000.0, 6520000.0, 842050.0, 6520050.0));
+
+    // A rotated DEM is refused.
+    bool rotated = false;
+    try {
+        RasterData r = makeDem();
+        r.row_rotation = 0.3;
+        buildTerrainMesh(r);
+    } catch (const SourceError&) {
+        rotated = true;
+    }
+    CHECK(rotated);
 
     // Unusable DEM -> exception.
     bool thrown = false;
