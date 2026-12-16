@@ -289,7 +289,7 @@ LayerId LayerManager::aspect(LayerId inputId, const std::string& outPath) {
     }
 }
 
-void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::vector<bool> visible std::string proj, double bearing, double zoom, std::string center){
+void LayerManager::save(std::string FilePath,std::vector<std::string> ids, std::vector<bool> visible ,std::string proj, double bearing, double zoom, std::string center){
     //Create and open save file (overwrites the file if it already exists)
     std::ofstream savefile(FilePath);
 
@@ -370,6 +370,16 @@ std::vector<bool> LayerManager::load(std::string FilePath){
     ///Get amount of layers to load
     int layers;
     savefile>>layers;
+
+    //Get position of camera on the map
+    std::string proj;
+    double bearing;
+    double zoom;
+    std::string center;
+    savefile>>proj;
+    savefile>>bearing;
+    savefile>>zoom;
+    savefile>>center;
 
     ///Initialize string lines for reading data
     std::string type;
