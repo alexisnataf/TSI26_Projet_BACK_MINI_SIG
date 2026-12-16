@@ -8,6 +8,7 @@
 
 #include <cmath>
 #include <filesystem>
+#include <iostream>
 #include <limits>
 #include <memory>
 #include <vector>
@@ -214,16 +215,15 @@ CityBuildingMesh intersectionGMLShp(const std::string& batimentsPath,
         }
     }
 
-    for (std::size_t id = 0; id < buildingCount; ++id) {
-        if (isBuilding[id] && footprints[id]->IsEmpty()) {
-            throw Error("Empreinte au sol horizontale introuvable pour le bâtiment " +
-                        buildings.table.rows[id][idColumn]);
-        }
-    }
-
     std::vector<bool> selected(buildingCount, false);
     for (std::size_t id = 0; id < buildingCount; ++id) {
         if (!isBuilding[id]) {
+            continue;
+        }
+        if (footprints[id]->IsEmpty()) {
+            std::cerr << "Avertissement : emprise au sol horizontale introuvable pour le "
+                         "bâtiment "
+                      << buildings.table.rows[id][idColumn] << " ; bâtiment ignoré.\n";
             continue;
         }
 

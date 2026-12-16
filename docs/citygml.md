@@ -63,7 +63,10 @@ const geoback::CityBuildingMesh selected =
 ```
 
 Le fichier de sortie ne doit pas déjà exister. Les sources doivent être locales,
-les masques polygonaux et les systèmes de coordonnées identiques.
+les masques polygonaux et les systèmes de coordonnées identiques. Les bâtiments sans
+triangle horizontal permettant de reconstruire leur emprise au sol sont ignorés ; un
+avertissement indiquant leur identifiant est écrit sur la sortie d'erreur. Les autres
+bâtiments continuent d'être traités normalement.
 
 ## Visionneuse de test
 
