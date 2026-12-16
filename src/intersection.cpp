@@ -70,7 +70,11 @@ void Intersection::compute(const SourceDescriptor& input, const SourceDescriptor
         options.SetNameValue("INPUT_PREFIX", "a_");
         options.SetNameValue("METHOD_PREFIX", "b_");
         options.SetNameValue("KEEP_LOWER_DIMENSION_GEOMETRIES", "NO");  // pas de simple contact
-        
+        // La sortie a le même type que la couche a. Si c'est un type "multi" (ex. MULTIPOINT),
+        // GEOS peut renvoyer un simple POINT que le shapefile refuse : on le passe en multi.
+        if (OGR_GT_IsSubClassOf(wkbFlatten(a->GetGeomType()), wkbGeometryCollection)) {
+            options.SetNameValue("PROMOTE_TO_MULTI", "YES");
+        }
         // Calcul de l'intersection
         CPLErrorReset();
         if (a->Intersection(b, result, options.List()) != OGRERR_NONE) {
