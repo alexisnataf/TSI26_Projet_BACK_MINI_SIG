@@ -65,6 +65,15 @@ void LayerManager::setListener(LayerListener listener) {
 }
 
 LayerId LayerManager::importLayer(const std::string& path) {
+    // Déterminer le type par l'extension
+    const auto dot = path.rfind('.');
+    std::string ext = (dot != std::string::npos) ? path.substr(dot + 1) : "";
+    // minuscules
+    for (auto& c : ext) c = tolower(c);
+
+    if (ext == "tif" || ext == "tiff") {
+        return importLayer(SourceDescriptor::GeoTiffFile(path));
+    }
     return importLayer(SourceDescriptor::file(path));
 }
 
