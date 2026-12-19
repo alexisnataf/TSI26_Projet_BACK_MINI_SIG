@@ -1,84 +1,75 @@
-# Les Règles pour tous 
-## Ubuntu : 
-```
-sudo apt update && sudo apt install build-essential cmake libgdal-dev
-```
-
-## Build and Run
-
-```
+# geoback
+ 
+geoback is the processing library of RéGIS, the 2D and 3D GIS made by the 17 students of the TSI master's degree (Université Gustave Eiffel and Géodata Paris, 2026-2027). It reads geographic data with GDAL (Shapefile, GeoPackage, GeoJSON, GeoTIFF, CityGML, and WMS, WMTS and WFS streams), prepares it for the OpenGL display, and runs the processing tools. It is written in C++17 and has no user interface.
+ 
+To install and use RéGIS, see the front-end repository: https://github.com/alexisnataf/TSI26_Projet_FRONT_MINI_SIG
+ 
+## Build the library
+ 
+On Ubuntu 24.04:
+ 
+```bash
+sudo apt update && sudo apt install build-essential cmake git libgdal-dev
 git clone https://github.com/alexisnataf/TSI26_Projet_BACK_MINI_SIG.git
 cd TSI26_Projet_BACK_MINI_SIG
 cmake -S . -B build
 cmake --build build
 ```
-
-Vous devez avoir :
-
-"Built target geoback" et avoir un fichier build/libgeoback.a
-
-## Indispensables 
-
-1. Pour chaque fonctionnalité veuillez créer une branche spécifique en suivant cette ordre :
+ 
+You should see `Built target geoback` among the messages, and get the file `build/libgeoback.a`.
+ 
+On macOS, install the dependencies with `brew install cmake gdal`, then use the same `cmake` commands.
+ 
+With Docker, `docker build -t geoback .` builds the library and its tests in Ubuntu 24.04 (this is what the CI runs on every pull request).
+ 
+## Run the tests
+ 
+```bash
+ctest --test-dir build --output-on-failure
 ```
-   git checkout main 
-   git pull 
-   git checkout -b <USnumero_nom_de_la_branche>
-   ```
-3. Ne poussez jamais vers le main avant qu'un/une devops ne le valide.
-4. Après la validation d'une fonctionnalité et sa fusion dans le main, le/la devops devra mettre à jour le tag
-   Exemple : **git tag v0.2 && git push origin v0.2**
-5. Si **include/geoback** a changé, prévenir l'équipe Front
+ 
+All 14 tests should pass. 
+ 
+## Use the library in a project
+ 
+RéGIS gets the library with CMake (FetchContent). In the `CMakeLists.txt` of your project:
+ 
+```cmake
+set(CMAKE_CXX_STANDARD 17)
+ 
+include(FetchContent)
+FetchContent_Declare(geoback
+    GIT_REPOSITORY https://github.com/alexisnataf/TSI26_Projet_BACK_MINI_SIG.git
+    GIT_TAG main)
+FetchContent_MakeAvailable(geoback)
 
-## Diagramme UML
+add_executable(my_app main.cpp)
+target_link_libraries(my_app PRIVATE geoback)
+```
+ 
+The available functions are in the `include/geoback/` folder. Everything goes through the `geoback::LayerManager` class:
+ 
+```cpp
+#include "geoback/layer_manager.h"
+ 
+geoback::LayerManager layers;
+geoback::LayerId id = layers.importLayer("my_layer.shp");
+const geoback::VectorData& data = layers.getVectorData(id);
+```
+ 
+Errors are thrown as exceptions (`geoback::Error`). The API is described in `docs/CONTRAT_API.md` (in French).
 
-[![](https://img.plantuml.biz/plantuml/svg/RL3B2i8m4BplL-IeXrpq9Y85Yo9uyE2zX7HR0saMDbjHyEDD7vHItLEOcTsPIHR5iBIDXqiGvCfOLFkFrcgRBv5D3d2arZwmUA8LOeVU9ovHPwG69G40qtDOkf4BiWIlhWxug_JlcX8-cWpeQCWcfYp_c5cKpZoAen2COon6iTO7DJK1kBC9iI9kJAVisK48yxxf_icthobB9_jp703wWcgdQfJ24d6vMaC_6OOo_UiN)](https://editor.plantuml.com/uml/RL3B2i8m4BplL-IeXrpq9Y85Yo9uyE2zX7HR0saMDbjHyEDD7vHItLEOcTsPIHR5iBIDXqiGvCfOLFkFrcgRBv5D3d2arZwmUA8LOeVU9ovHPwG69G40qtDOkf4BiWIlhWxug_JlcX8-cWpeQCWcfYp_c5cKpZoAen2COon6iTO7DJK1kBC9iI9kJAVisK48yxxf_icthobB9_jp703wWcgdQfJ24d6vMaC_6OOo_UiN)
-
-## Rôles de l'équipe
-
-#### Product Owner
-- Diego
-#### Scrums masters
-**Front**: 
-- Alexis
-
-**Back**:
-- Nolvides
-
-#### Testeurs:
-**MOA & MOE**:
-- Garance
-- Tom
-
-#### DevOps
-- Yasmine
-- Romain
-
-#### Dev
-##### Front
-- Oumaima
-- Safira
-- Emma
-- Daouda
-- Florian
-#### Back
-- Ashraf
-- Souhaib
-- Adnan
-- Malek
-- Nino
-
-## Documentation développeur (automatique avec Doxygen)
-
-La documentation développeur est générée à partir du code source avec Doxygen.
-
-**Prérequis** : Doxygen et Graphviz
-- Ubuntu : `sudo apt install doxygen graphviz`
-- macOS : `brew install doxygen graphviz`
-- Windows : lancer Doxygen dans WSL (le Doxyfile utilise `sed` pour lire les commentaires `//`)
-
-1. Dans le terminal, depuis la racine du dépôt, lancez `doxygen Doxyfile`
-2. Enfin, ouvrez la documentation dans le navigateur :
-   - macOS : dans le terminal `open doxygen/html/index.html`
-   - Ubuntu : dans le terminal `xdg-open doxygen/html/index.html`
-   - Windows (WSL) : dans le terminal WSL `explorer.exe .`, puis double-cliquez sur `doxygen/html/index.html`
+## Developer documentation (generated with Doxygen)
+ 
+The developer documentation is generated from the source code with Doxygen.
+ 
+**Prerequisites**: Doxygen and Graphviz
+- Ubuntu: `sudo apt install doxygen graphviz`
+- macOS: `brew install doxygen graphviz`
+- Windows: run Doxygen in WSL (the Doxyfile uses `sed` to read the `//` comments)
+ 
+1. In the terminal, at the root of the repository, type `doxygen Doxyfile`
+2. Then open the documentation in a browser:
+   - macOS: in the terminal, type `open doxygen/html/index.html`
+   - Ubuntu: in the terminal, type `xdg-open doxygen/html/index.html`
+   - Windows (WSL): in the WSL terminal, type `explorer.exe .`, then double-click on `doxygen/html/index.html`
